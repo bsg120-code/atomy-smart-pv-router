@@ -1,0 +1,67 @@
+/* ============================================== */
+/* 라이프이엔지 디자인 시스템 v2.0: Status Component CSS */
+/* Source: CEO 지시사항 기반 통합 및 최적화 (Status Indicator) */
+/* ============================================== */
+
+/* -------------------- CORE VARIABLES -------------------- */
+:root {
+    /* Color Palette (HEX) */
+    --color-base-dark: #1A1A2E;      /* Base/Authority Background */
+    --color-critical-red: #9F222B;   /* Deep Red - Danger/Threat */
+    --color-warning-yellow: #FFC300; /* Warning Yellow - Alert/Caution */
+    --color-control-blue: #00A8E0;   /* Cyan Blue - Control/Resolution */
+    --color-text-light: #EEEEEE;
+
+    /* Timing Constants (Milliseconds) */
+    --duration-quick: 300ms;
+    --duration-medium: 700ms;       /* Standard state transition time */
+    --duration-long: 1500ms;        /* Full cycle visualization duration */
+
+    /* Transitions & Easing */
+    --transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+
+/* -------------------- STATUS INDICATOR BASE STYLES -------------------- */
+.status-indicator {
+    display: inline-block;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-weight: bold;
+    cursor: default;
+    /* 핵심 전환 속성 정의 (모든 상태 변화에 일관되게 적용) */
+    transition: background-color var(--duration-medium) var(--transition-timing-function), 
+                box-shadow var(--duration-medium) var(--transition-timing-function);
+}
+
+/* --- CRITICAL STATE (Deep Red Zone) --- */
+.status-critical {
+    background-color: var(--color-critical-red);
+    color: var(--color-text-light);
+    box-shadow: 0 0 15px rgba(159, 34, 43, 0.6);
+}
+
+/* Critical 깜빡임 애니메이션 (High Urgency) */
+@keyframes critical-blink {
+    0%, 100% { box-shadow: 0 0 15px rgba(159, 34, 43, 0.6); opacity: 1; }
+    50% { box-shadow: 0 0 25px rgba(159, 34, 43, 1), 0 0 10px rgba(255, 255, 255, 0.5); opacity: 0.9; }
+}
+
+/* --- WARNING STATE (Yellow Transition Zone) --- */
+.status-warning {
+    background-color: var(--color-warning-yellow);
+    color: #333;
+    box-shadow: 0 0 15px rgba(255, 195, 0, 0.6);
+}
+
+/* --- NORMAL STATE (Cyan Blue Zone) --- */
+.status-normal {
+    background-color: var(--color-control-blue);
+    color: var(--color-text-light);
+    box-shadow: 0 0 15px rgba(0, 168, 224, 0.6);
+}
+
+/* Keyframe 적용: Critical 상태에만 깜빡임 애니메이션을 강제 */
+.status-critical {
+    animation: critical-blink 1s infinite step-start;
+}

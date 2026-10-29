@@ -1,0 +1,109 @@
+/* ======================================== */
+/* CONTROL SILENCE CORE COMPONENTS (v1.0)   */
+/* 목적: Deep Red -> Cyan Blue 전환 구간의 기술적 권위 확보 */
+/* [근거: 2026-05-9 로그, Designer 개인 메모리] */
+/* 개발 가이드라인: 모든 컴포넌트는 Dark Mode/Authority 배경(#1A1A2E) 위에서 작동해야 합니다. */
+
+/* ======================================== */
+/* 1. Global Variables & Keyframes (애니메이션 정의) */
+/* ======================================== */
+:root {
+    --color-base: #1A1A2E;     /* 기본 배경색 - Authority */
+    --color-deep-red: #9F222B; /* 위험, 위협(Threat) */
+    --color-cyan-blue: #00A8E0;/* 통제력, 안도감(Control) */
+    --color-accent-warning: #FFC300; /* 경고 신호 */
+    --transition-duration-default: 350ms; /* 기본 상태 변화 시간 */
+}
+
+/* Critical Flashing Effect (Deep Red Zone 진입 시) */
+@keyframes blink {
+    0%, 100% { background-color: var(--color-deep-red); opacity: 1; }
+    50% { background-color: rgba(255, 42, 42, 0.7); opacity: 0.8; } /* Deep Red에 가까운 어두운 빨강 */
+}
+
+/* ======================================== */
+/* 2. Component: Status Indicator (시스템 상태 표시기) */
+/* ======================================== */
+.status-indicator {
+    display: inline-block;
+    padding: 8px 15px;
+    border-radius: 4px;
+    font-weight: 600; /* Semi-Bold for authority */
+    transition: background-color var(--transition-duration-default) cubic-bezier(0.2, 1, 0.3, 1), 
+                box-shadow var(--transition-duration-default);
+}
+
+/* --- STATE: NORMAL (Cyan Blue Zone) --- */
+.status-indicator.normal {
+    background-color: var(--color-cyan-blue);
+    color: #1A1A2E; /* Dark text on bright blue for contrast */
+    box-shadow: 0 0 15px rgba(0, 168, 224, 0.3); /* Subtle glow */
+}
+
+/* --- STATE: WARNING (Accent/Pre-Critical) --- */
+.status-indicator.warning {
+    background-color: var(--color-accent-warning);
+    color: #1A1A2E;
+    box-shadow: 0 0 15px rgba(255, 195, 0, 0.3);
+}
+
+/* --- STATE: CRITICAL (Deep Red Zone) --- */
+.status-indicator.critical {
+    background-color: var(--color-deep-red);
+    color: #FFF; /* White text for maximum readability in crisis mode */
+    /* Critical State는 깜빡이는 효과를 적용하여 경각심을 극대화합니다. */
+    animation: blink 1s linear infinite alternate; 
+}
+
+/* ======================================== */
+/* 3. Component: Placeholder UI (통제 공백/시스템 대기) */
+/* ======================================== */
+.placeholder-ui {
+    border: 2px dashed rgba(0, 168, 224, 0.5); /* Cyan Blue based dashed line */
+    background-color: #131325; /* Base보다 약간 밝은 다크 그레이 */
+    padding: 40px;
+    text-align: center;
+}
+
+/* 대기 중인 데이터를 시뮬레이션하는 애니메이션 (Placeholder Effect) */
+@keyframes loading-pulse {
+    0% { transform: scale(1); opacity: 0.8; }
+    50% { transform: scale(1.02); opacity: 1; }
+    100% { transform: scale(1); opacity: 0.8; }
+}
+
+/* 데이터 로딩 시뮬레이션용 요소 */
+.placeholder-ui .data-stream {
+    display: inline-block;
+    animation: loading-pulse 2s infinite ease-in-out; /* 부드러운 맥동 효과 */
+    margin: 10px 0;
+}
+
+/* ======================================== */
+/* 4. JavaScript Interaction Logic (State Management) */
+/* ======================================== */
+
+// JS 예시: 상태 변화 시 클래스를 토글하여 CSS 애니메이션을 트리거합니다.
+function updateStatus(status) {
+    const indicator = document.getElementById('system-status');
+    if (!indicator) return;
+
+    // 1. 기존 클래스 제거 및 초기화 (Transition Reset)
+    indicator.className = 'status-indicator'; 
+    
+    let newClass = '';
+    switch(status) {
+        case 'NORMAL':
+            newClass = 'normal'; // Cyan Blue
+            break;
+        case 'WARNING':
+            newClass = 'warning'; // Accent Yellow
+            break;
+        case 'CRITICAL':
+            newClass = 'critical'; // Deep Red + Flashing
+            break;
+    }
+
+    // 2. 새로운 클래스 적용 (CSS transition이 작동하여 부드러운 상태 전환을 만듭니다)
+    indicator.classList.add(newClass);
+}

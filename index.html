@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>애터미 스마트 프리미엄 몰 | SMART PV ROUTER</title>
+  <meta name="description" content="애터미 1분 비회원 간편구매 및 스마트 PV 라우팅 정회원 가입 혜택 센터">
+  
+  <!-- Pretendard 웹 폰트 -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  
+  <!-- 전용 커스텀 스타일시트 -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- 메인 모바일 앱 컨테이너 -->
+  <div class="app-container">
+    
+    <!-- 1. 상단 글로벌 헤더 -->
+    <header class="app-header">
+      <div>
+        <div class="brand-badge">SMART PV ROUTER 2.0</div>
+        <h1 class="header-title">애터미 프리미엄 큐레이션</h1>
+      </div>
+      <button id="btn-go-official-atomy" class="btn-atomy-official-top" aria-label="애터미 공식몰">
+        <span>🌐</span>
+        <span>공식몰 바로가기</span>
+      </button>
+    </header>
+
+    <!-- 1-1. 내 애터미 회원번호(아이디) 연결 카드 -->
+    <section class="my-id-card">
+      <div class="my-id-header">
+        <div class="my-id-title">
+          <span>🔑</span>
+          <span>내 애터미 회원번호(아이디) 연결 & 로그인</span>
+        </div>
+        <div id="my-id-badge" class="my-id-status-badge empty">미연결</div>
+      </div>
+      <div class="my-id-form">
+        <input type="text" id="input-my-atomy-id" class="my-id-input" placeholder="회원번호 입력 (예: 41234567)" maxlength="15">
+        <button id="btn-save-my-id" class="btn-save-my-id">에터미 연결·로그인</button>
+      </div>
+      <div class="my-id-desc" id="my-id-desc-text">
+        회원번호를 입력하고 <strong>[에터미 연결·로그인]</strong>을 누르면 회원번호가 복사되고 <strong>애터미 공식 로그인 화면</strong>으로 즉시 이동합니다.
+      </div>
+      <!-- 연결 완료 시 노출되는 원클릭 바로가기 바 -->
+      <div id="my-id-quick-actions" class="my-id-quick-actions" style="display: none;">
+        <button type="button" id="btn-quick-login" class="btn-quick-link primary">
+          🔐 아이디 복사 & 애터미 로그인 창 열기
+        </button>
+        <button type="button" id="btn-quick-mall" class="btn-quick-link">
+          🛒 공식몰 메인
+        </button>
+        <button type="button" id="btn-quick-disconnect" class="btn-quick-link danger" title="연결 해제">
+          해제
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. 특별 안내 헤로 배너 -->
+    <section class="hero-banner">
+      <div class="hero-sub">✨ VIP 방문 고객 단독 혜택</div>
+      <div class="hero-headline">
+        복잡한 가입 없이 <span class="highlight-yellow">1분 간편구매</span>하거나,<br>
+        무료 가입 후 <span class="highlight-pink">평생 PV 캐시백</span>을 받으세요!
+      </div>
+      <div class="hero-tags">
+        <span class="hero-tag">⚡ 비회원 즉시 결제</span>
+        <span class="hero-tag">🎁 후원인 자동 매칭</span>
+        <span class="hero-tag">💰 좌·우 레그 밸런싱</span>
+      </div>
+    </section>
+
+    <!-- 3. 실시간 PV 캐시백 시뮬레이터 위젯 -->
+    <section class="pv-calculator-widget">
+      <div class="pv-widget-header">
+        <div class="pv-widget-title">
+          <span>📊</span>
+          <span>내 누적 PV & 수당 자격 시뮬레이터</span>
+        </div>
+        <div class="pv-level-badge">에이전트 달성 코스</div>
+      </div>
+      <div class="pv-progress-container">
+        <div id="calc-progress-bar" class="pv-progress-bar"></div>
+      </div>
+      <div class="pv-widget-details">
+        <span>현재 구매 시뮬레이션: <b id="calc-total-price" style="color:#fff;">88,000원</b></span>
+        <span class="pv-widget-highlight" id="calc-total-pv">+ 54,600 PV</span>
+      </div>
+      <div style="font-size: 11px; color: #64748b; margin-top: 6px; text-align: right;" id="calc-percent-text">
+        300,000 PV 목표 중 18% 달성
+      </div>
+    </section>
+
+    <!-- 4. 카테고리 필터 바 -->
+    <nav class="category-bar" id="category-bar" aria-label="상품 카테고리">
+      <!-- js/app.js에서 동적 생성 -->
+    </nav>
+
+    <!-- 5. 주력 상품 피드 -->
+    <main class="product-feed" id="product-feed">
+      <!-- js/app.js에서 동적 생성 -->
+    </main>
+
+    <!-- 6. 하단 푸터 및 라우팅 상태 미리보기 -->
+    <footer class="app-footer">
+      <div class="routing-status-card">
+        <div>
+          <div class="routing-title">⚡ 스마트 라우터 실시간 레그 상태</div>
+          <div class="routing-current" id="admin-status-leg">현재 1순위: 좌측 레그 (1라인)</div>
+          <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;" id="admin-status-sponsor">[41029384] 이*수 님 하위</div>
+        </div>
+        <button id="btn-open-admin" class="btn-admin-trigger">
+          ⚙️ 관리자 모드
+        </button>
+      </div>
+
+      <p class="footer-notice">
+        본 페이지는 공정거래위원회 지침을 준수하며 정품 100% 애터미 공식 쇼핑몰 결제창으로 직접 연결됩니다.<br>
+        비회원 간편구매 및 VIP 정회원 가입은 모두 애터미 공식 보안 시스템을 통해 안전하게 처리됩니다.
+      </p>
+    </footer>
+
+  </div>
+
+  <!-- ==================== 모달 1: 정회원 가입 & 후원인 번호 복사 브릿지 ==================== -->
+  <div id="bridge-modal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-content" style="padding: 24px;">
+      <div class="modal-header-icon">🎉</div>
+      <h3 style="font-size: 20px; font-weight: 800; text-align: center; color: #fff; line-height: 1.35;">
+        최적 라인 후원인 번호가<br>
+        <span style="color: #f472b6;">클립보드에 자동 복사</span>되었습니다!
+      </h3>
+      
+      <div class="sponsor-box">
+        <p style="font-size: 11px; color: #94a3b8; font-weight: 700;">배정된 공식 후원인 회원번호</p>
+        <div id="copied-sponsor-id" class="sponsor-id-val">41029384</div>
+        <p id="copied-sponsor-info" style="font-size: 12px; color: #f472b6; font-weight: 800; margin-top: 4px;">
+          (좌측 1라인 - 이*수 님 직하위 배정)
+        </p>
+      </div>
+
+      <div class="guide-step-box">
+        <p style="margin-bottom: 6px;"><b>1️⃣ [공식 가입 화면]</b> 버튼을 누르면 애터미 공식 가입창으로 이동합니다.</p>
+        <p style="margin-bottom: 6px;">2️⃣ 본인인증 진행 후 후원인 입력창에 <b>[붙여넣기]</b>만 하시면 즉시 최적 라인으로 배치됩니다.</p>
+        <p>3️⃣ 가입 및 상품 문의는 <b>애터미 고객행복센터(1544-8580)</b> 또는 마이오피스에서 확인하실 수 있습니다.</p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <button id="btn-go-atomy-join" class="btn-action btn-member-bridge" style="justify-content: center; font-size: 15px; padding: 14px;">
+          공식 가입 화면으로 이동하기 👉
+        </button>
+        <button id="btn-close-bridge" style="background: rgba(255,255,255,0.08); color: #94a3b8; border: none; padding: 12px; border-radius: 12px; font-weight: 700; cursor: pointer;">
+          창 닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 2: 스마트 라우터 관리자 대시보드 ==================== -->
+  <div id="admin-modal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-content admin-modal-content">
+      
+      <div style="padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 16px; font-weight: 800; color: #fff;">⚙️ 스마트 라우터 운영 관리자</h3>
+        <button id="btn-close-admin" style="background:none; border:none; color:#94a3b8; font-size: 20px; cursor: pointer;">✕</button>
+      </div>
+
+      <!-- A. 관리자 비밀번호 입력 섹션 -->
+      <div id="admin-passcode-section" style="padding: 24px 20px; text-align: center;">
+        <p style="font-size: 13px; color: #cbd5e1; margin-bottom: 14px;">보안을 위해 관리자 비밀번호를 입력해주세요.<br><span style="color:#f472b6; font-size: 12px;">(초기 기본 비밀번호: 1234)</span></p>
+        <input type="password" id="admin-pass-input" class="form-input" placeholder="비밀번호 4자리" style="text-align: center; font-size: 18px; letter-spacing: 0.2em;">
+        <button id="btn-admin-login" class="btn-action btn-member-bridge" style="justify-content: center; margin-top: 8px;">
+          인증 및 대시보드 열기
+        </button>
+      </div>
+
+      <!-- B. 관리자 탭 네비게이션 -->
+      <div id="admin-tab-bar" class="admin-tab-bar" style="display: none;">
+        <button id="tab-btn-dashboard" class="admin-tab-btn active">
+          <span>⚙️</span>
+          <span>설정 & 통계</span>
+        </button>
+        <button id="tab-btn-genealogy" class="admin-tab-btn">
+          <span>🌳</span>
+          <span>조직 계보도</span>
+        </button>
+      </div>
+
+      <!-- C-1. 관리자 대시보드 메인 섹션 (설정 & 통계) -->
+      <div id="admin-dashboard-section" class="admin-body" style="display: none;">
+        
+        <!-- 실시간 성과 통계 -->
+        <div class="admin-section">
+          <div class="admin-section-title">📊 실시간 유입 및 전환 통계</div>
+          <div class="admin-stat-grid">
+            <div class="stat-item">
+              <div class="stat-num" id="stat-views">0</div>
+              <div class="stat-label">누적 페이지 뷰</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-num" style="color:#f472b6;" id="stat-easybuy">0</div>
+              <div class="stat-label">비회원 간편구매 클릭</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-num" style="color:#fbbf24;" id="stat-join">0</div>
+              <div class="stat-label">정회원 가입 브릿지</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-num" style="color:#38bdf8; font-size:16px;" id="stat-my-id-display">미연결</div>
+              <div class="stat-label">내 연결 회원번호</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 내 아이디 연동 관리 -->
+        <div class="admin-section">
+          <div class="admin-section-title">🔑 대표 내 애터미 아이디 연동</div>
+          <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 12px; padding: 12px;">
+            <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">내 애터미 회원번호 (아이디)</label>
+            <input type="text" id="admin-my-atomy-id" class="form-input" placeholder="회원번호 (예: 41234567)">
+            <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">회원 성함 / 비즈니스 명</label>
+            <input type="text" id="admin-my-atomy-name" class="form-input" placeholder="이름 (예: 홍길동)">
+            <button id="btn-save-admin-my-id" style="width: 100%; background: #0284c7; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer;">
+              내 아이디 연결 저장
+            </button>
+          </div>
+        </div>
+
+        <!-- 후원인 순환 대기열 관리 -->
+        <div class="admin-section">
+          <div class="admin-section-title">👥 좌/우 레그 순환 대기열 관리</div>
+          <div id="sponsor-admin-list">
+            <!-- 동적 렌더링 -->
+          </div>
+
+          <!-- 신규 후원인 추가 폼 -->
+          <div style="background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.15); border-radius: 12px; padding: 12px; margin-top: 10px;">
+            <p style="font-size: 12px; font-weight: 700; color: #e2e8f0; margin-bottom: 8px;">+ 신규 후원인 등록</p>
+            <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+              <input type="text" id="new-sponsor-id" class="form-input" placeholder="회원번호 (예: 41234567)" style="margin-bottom: 0;">
+              <input type="text" id="new-sponsor-name" class="form-input" placeholder="이름 (예: 홍*동)" style="width: 120px; margin-bottom: 0;">
+            </div>
+            <select id="new-sponsor-leg" class="form-input" style="margin-bottom: 8px;">
+              <option value="좌측 레그 (1라인)">좌측 레그 (1라인)</option>
+              <option value="우측 레그 (2라인)">우측 레그 (2라인)</option>
+              <option value="좌측 레그 (최하단)">좌측 레그 (최하단)</option>
+              <option value="우측 레그 (최하단)">우측 레그 (최하단)</option>
+            </select>
+            <button id="btn-add-sponsor" style="width: 100%; background: #3b82f6; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer;">
+              대기열에 후원인 추가
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- C-2. 계보도 확인 섹션 (신규 탭) -->
+      <div id="admin-genealogy-section" class="admin-body" style="display: none;">
+        
+        <!-- 공식 애터미 마이오피스 계보도 바로가기 -->
+        <button id="btn-open-official-genealogy" class="btn-official-genealogy">
+          <span>🌐</span>
+          <span>애터미 공식 마이오피스 계보도 바로가기</span>
+          <span style="font-size: 11px; opacity: 0.8;">(로그인 연동)</span>
+        </button>
+
+        <!-- 좌/우 레그 PV 및 밸런스 요약 카드 -->
+        <div class="genealogy-balance-card">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 12px; font-weight: 800; color: #e2e8f0;">⚖️ 좌/우 라인 PV 밸런스 상태</span>
+            <span id="genealogy-balance-badge" style="font-size: 11px; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.15); padding: 3px 8px; border-radius: 8px;">
+              밸런스 양호 (93%)
+            </span>
+          </div>
+
+          <div class="leg-balance-grid">
+            <div class="leg-stat-box left">
+              <div class="leg-stat-title">좌측 레그 (A라인) 총 PV</div>
+              <div class="leg-stat-pv" id="stat-left-pv">605,000 PV</div>
+              <div style="font-size: 10px; color: #94a3b8; margin-top: 2px;">하위 파트너 3명</div>
+            </div>
+            <div class="leg-stat-box right">
+              <div class="leg-stat-title">우측 레그 (B라인) 총 PV</div>
+              <div class="leg-stat-pv" id="stat-right-pv" style="color: #f472b6;">556,000 PV</div>
+              <div style="font-size: 10px; color: #94a3b8; margin-top: 2px;">하위 파트너 3명</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 인터랙티브 바이너리 계보도 트리 -->
+        <div class="admin-section">
+          <div class="admin-section-title" style="display: flex; justify-content: space-between; align-items: center;">
+            <span>🌳 스마트 바이너리 계보도 맵</span>
+            <span style="font-size: 11px; font-weight: normal; color: #94a3b8;">* 노드 클릭 시 후원인 지정</span>
+          </div>
+          
+          <div class="tree-container" id="tree-container">
+            <!-- js/app.js에서 동적 생성 -->
+          </div>
+        </div>
+
+        <!-- 하위 파트너 신규 추가 등록 -->
+        <div style="background: rgba(255,255,255,0.02); border: 1px dashed rgba(56, 189, 248, 0.3); border-radius: 12px; padding: 14px; margin-top: 10px;">
+          <p style="font-size: 12px; font-weight: 700; color: #38bdf8; margin-bottom: 8px;">+ 계보도에 신규 파트너 등록</p>
+          <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+            <input type="text" id="genealogy-new-id" class="form-input" placeholder="회원번호 (예: 41880011)" style="margin-bottom: 0;">
+            <input type="text" id="genealogy-new-name" class="form-input" placeholder="이름 (예: 정길동)" style="width: 120px; margin-bottom: 0;">
+          </div>
+          <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+            <select id="genealogy-new-parent" class="form-input" style="margin-bottom: 0;">
+              <!-- 동적 생성: 상위 후원인 선택 -->
+            </select>
+            <select id="genealogy-new-leg" class="form-input" style="width: 120px; margin-bottom: 0;">
+              <option value="left">좌측 레그</option>
+              <option value="right">우측 레그</option>
+            </select>
+          </div>
+          <button id="btn-add-genealogy-node" style="width: 100%; background: #0284c7; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer;">
+            계보도 조직도에 파트너 배치
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 토스트 알림창 -->
+  <div id="toast-notice" class="toast-notice"></div>
+
+  <!-- 스크립트 연결 -->
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

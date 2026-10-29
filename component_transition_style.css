@@ -1,0 +1,62 @@
+/* ========================================= */
+/* 🎨 DESIGN SYSTEM: TRANSITION MODULE STYLES (CSS) */
+/* [근거: CEO 지시, Designer 검증된 지식] */
+/* ========================================= */
+
+:root {
+    /* Primary Colors Palette */
+    --color-deep-red: #9F222B; /* 🔴 Threat/Crisis Zone */
+    --color-warning-yellow: #FFC300; /* 🟡 Detection/Pivot Point */
+    --color-cyan-blue: #00A8E0; /* 🔵 Control/Resolution Zone */
+    --color-base: #1A1A2E; /* ⚫ Authority Background */
+
+    /* Transition Timing Constants (UX Flow Based) */
+    --transition-duration-short: 0.4s;
+    --transition-duration-medium: 1.0s;
+    --transition-duration-long: 1.5s;
+
+    /* General Smoothness for all state changes */
+    --transition-property: background-color, box-shadow, transform, color;
+}
+
+/* ========================================= */
+/* 🚨 Phase 1: DEEP RED ZONE (위협 감지 - Threat) */
+/* [근거: Designer 검증된 지식] */
+.state-deep-red {
+    background-color: var(--color-deep-red);
+    box-shadow: 0 0 25px rgba(159, 34, 43, 0.7);
+    transition: all var(--transition-duration-long) cubic-bezier(0.25, 0.46, 0.45, 0.94); /* Tension Curve */
+}
+
+/* ========================================= */
+/* 🟡 Phase 2: WARNING YELLOW ZONE (위협 인지 - Detection/Pivot) */
+/* [근거: CEO 지시 재정립] */
+.state-warning {
+    background-color: var(--color-warning-yellow);
+    box-shadow: 0 0 30px rgba(255, 195, 0, 0.8), inset 0 0 10px rgba(255, 255, 0, 0.5);
+    /* Warning Yellow의 역할: 경고음을 시각화하며, 잠시 숨을 고르는 느낌 */
+    animation: yellow-pulse var(--transition-duration-medium) infinite alternate;
+}
+
+/* @keyframes for the Warning Yellow Pulse (지속적인 긴장 유지) */
+@keyframes yellow-pulse {
+    from { transform: scale(1); opacity: 0.95; }
+    to { transform: scale(1.02); opacity: 1; box-shadow: 0 0 35px rgba(255, 195, 0, 1); }
+}
+
+
+/* ========================================= */
+/* 🔵 Phase 3: CYAN BLUE ZONE (통제력 확보 - Control) */
+/* [근거: Designer 검증된 지식] */
+.state-cyan-blue {
+    background-color: var(--color-cyan-blue);
+    box-shadow: 0 0 25px rgba(0, 168, 224, 0.7);
+    transition: all var(--transition-duration-long) cubic-bezier(0.3 + 0.6/1.5, 0.6/1.5, 0.94, 0.25); /* Resolution Curve */
+}
+
+/* ========================================= */
+/* ⚙️ General Component Styling (재사용성 확보) */
+/* 모든 상태 변화에 적용되는 기본 트랜지션 */
+[data-state] {
+    transition: var(--transition-property) var(--transition-duration-long) ease-in-out;
+}
