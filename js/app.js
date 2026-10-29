@@ -61,6 +61,8 @@ class AtomyMallApp {
       // 상단 헤더 & 내 아이디 카드
       btnGoOfficialAtomy: document.getElementById("btn-go-official-atomy"),
       inputMyAtomyId: document.getElementById("input-my-atomy-id"),
+      inputMyAtomyName: document.getElementById("input-my-atomy-name"),
+      myNameDisplayTag: document.getElementById("my-name-display-tag"),
       btnSaveMyId: document.getElementById("btn-save-my-id"),
       myIdBadge: document.getElementById("my-id-badge"),
       myIdDescText: document.getElementById("my-id-desc-text"),
@@ -85,6 +87,7 @@ class AtomyMallApp {
       // 브릿지 모달
       bridgeModal: document.getElementById("bridge-modal"),
       copiedSponsorId: document.getElementById("copied-sponsor-id"),
+      copiedSponsorName: document.getElementById("copied-sponsor-name"),
       copiedSponsorInfo: document.getElementById("copied-sponsor-info"),
       btnGoAtomyJoin: document.getElementById("btn-go-atomy-join"),
       btnCloseBridge: document.getElementById("btn-close-bridge"),
@@ -145,7 +148,33 @@ class AtomyMallApp {
       this.dom.btnSaveMyId.addEventListener("click", () => this.saveMyAtomyIdFromInput(true));
     }
     if (this.dom.inputMyAtomyId) {
+      this.dom.inputMyAtomyId.addEventListener("input", () => {
+        const typedId = this.dom.inputMyAtomyId.value.trim();
+        const matchedName = this.findMemberNameById(typedId);
+        if (matchedName && this.dom.inputMyAtomyName) {
+          this.dom.inputMyAtomyName.value = matchedName;
+          if (this.dom.myNameDisplayTag) {
+            this.dom.myNameDisplayTag.innerText = `${matchedName} 님`;
+          }
+        }
+      });
       this.dom.inputMyAtomyId.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          this.saveMyAtomyIdFromInput(true);
+        }
+      });
+    }
+    if (this.dom.inputMyAtomyName) {
+      this.dom.inputMyAtomyName.addEventListener("input", () => {
+        const typedName = this.dom.inputMyAtomyName.value.trim();
+        this.config.myAtomyName = typedName || "내 파트너십";
+        this.saveConfig();
+        if (this.dom.myNameDisplayTag) {
+          this.dom.myNameDisplayTag.innerText = typedName ? `${typedName} 님` : "미등록";
+        }
+      });
+      this.dom.inputMyAtomyName.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
           this.saveMyAtomyIdFromInput(true);
@@ -240,34 +269,65 @@ class AtomyMallApp {
     window.open(url, "_blank");
   }
 
+  // 등록된 후원인/계보도에서 회원번호로 이름 자동 조회
+  findMemberNameById(id) {
+    if (!id) return "";
+    if (this.config.sponsors) {
+      const found = this.config.sponsors.find(s => s.id === id);
+      if (found && found.name) return found.name;
+    }
+    let treeMatch = "";
+    const searchTree = (node) => {
+      if (!node || treeMatch) return;
+      if (node.id === id && node.name && node.id !== "ROOT") {
+        treeMatch = node.name;
+        return;
+      }
+      searchTree(node.left);
+      searchTree(node.right);
+    };
+    searchTree(this.config.genealogyTree);
+    return treeMatch;
+  }
+
   // 내 아이디 UI 상태 동기화
   updateMyIdUI() {
     const myId = (this.config.myAtomyId || "").trim();
-    const myName = (this.config.myAtomyName || "내 파트너십").trim();
+    const matchedName = this.findMemberNameById(myId);
+    const myName = (this.config.myAtomyName && this.config.myAtomyName !== "내 파트너십"
+      ? this.config.myAtomyName
+      : (matchedName || this.config.myAtomyName || "")).trim();
 
     if (this.dom.inputMyAtomyId) {
       this.dom.inputMyAtomyId.value = myId;
+    }
+    if (this.dom.inputMyAtomyName) {
+      this.dom.inputMyAtomyName.value = myName === "내 파트너십" && !myId ? "" : myName;
+    }
+    if (this.dom.myNameDisplayTag) {
+      this.dom.myNameDisplayTag.innerText = myId && myName ? `✓ ${myName} 님` : (myName && myName !== "내 파트너십" ? `${myName} 님` : "이름 표기");
     }
     if (this.dom.adminMyAtomyId) {
       this.dom.adminMyAtomyId.value = myId;
     }
     if (this.dom.adminMyAtomyName) {
-      this.dom.adminMyAtomyName.value = myName;
+      this.dom.adminMyAtomyName.value = myName || "내 파트너십";
     }
 
     if (myId) {
+      const displayName = myName || "회원";
       if (this.dom.myIdBadge) {
-        this.dom.myIdBadge.innerText = `${myId} 연결됨`;
+        this.dom.myIdBadge.innerText = `${myId} (${displayName}) 연결됨`;
         this.dom.myIdBadge.className = "my-id-status-badge";
       }
       if (this.dom.myIdDescText) {
-        this.dom.myIdDescText.innerHTML = `회원번호 <strong>${myId} (${myName})</strong> 연결 완료! 로그인 창에서 <strong>붙여넣기(Ctrl+V)</strong>로 바로 로그인하세요.`;
+        this.dom.myIdDescText.innerHTML = `회원번호 <strong>${myId}</strong> · 성함 <strong>${displayName} 님</strong> 연결 완료! 로그인 창에서 <strong>붙여넣기(Ctrl+V)</strong>로 바로 로그인하세요.`;
       }
       if (this.dom.myIdQuickActions) {
         this.dom.myIdQuickActions.style.display = "flex";
       }
       if (this.dom.statMyIdDisplay) {
-        this.dom.statMyIdDisplay.innerText = myId;
+        this.dom.statMyIdDisplay.innerHTML = `${myId}<div style="font-size:12px; color:#f472b6; margin-top:2px;">👤 ${displayName} 님</div>`;
       }
     } else {
       if (this.dom.myIdBadge) {
@@ -275,7 +335,7 @@ class AtomyMallApp {
         this.dom.myIdBadge.className = "my-id-status-badge empty";
       }
       if (this.dom.myIdDescText) {
-        this.dom.myIdDescText.innerHTML = `회원번호를 입력하고 <strong>[에터미 연결·로그인]</strong>을 누르면 회원번호가 자동 복사되고 <strong>애터미 공식 로그인 화면</strong>으로 즉시 이동합니다.`;
+        this.dom.myIdDescText.innerHTML = `회원번호와 이름을 입력하고 <strong>[에터미 연결·로그인]</strong>을 누르면 회원번호가 자동 복사되고 <strong>애터미 공식 로그인 화면</strong>으로 즉시 이동합니다.`;
       }
       if (this.dom.myIdQuickActions) {
         this.dom.myIdQuickActions.style.display = "none";
@@ -295,7 +355,11 @@ class AtomyMallApp {
       return;
     }
 
+    const inputName = this.dom.inputMyAtomyName ? this.dom.inputMyAtomyName.value.trim() : "";
+    const autoName = this.findMemberNameById(rawVal);
     this.config.myAtomyId = rawVal;
+    this.config.myAtomyName = inputName || autoName || this.config.myAtomyName || "내 파트너십";
+
     this.saveConfig();
     this.updateMyIdUI();
     this.updateRoutingPreview();
@@ -303,7 +367,7 @@ class AtomyMallApp {
     if (openLogin) {
       this.openAtomyLoginWithMyId();
     } else {
-      this.showToast(`내 애터미 회원번호 [${rawVal}]가 연결되었습니다!`);
+      this.showToast(`내 애터미 회원번호 [${rawVal} / ${this.config.myAtomyName}] 연결 완료!`);
     }
   }
 
@@ -325,11 +389,13 @@ class AtomyMallApp {
   // 연결된 내 아이디 해제
   disconnectMyAtomyId() {
     this.config.myAtomyId = "";
+    this.config.myAtomyName = "내 파트너십";
     if (this.dom.inputMyAtomyId) this.dom.inputMyAtomyId.value = "";
+    if (this.dom.inputMyAtomyName) this.dom.inputMyAtomyName.value = "";
     this.saveConfig();
     this.updateMyIdUI();
     this.updateRoutingPreview();
-    this.showToast("연결된 내 애터미 회원번호가 해제되었습니다.");
+    this.showToast("연결된 내 애터미 회원번호 및 이름이 해제되었습니다.");
   }
 
   // 관리자 패널에서 내 아이디 저장
@@ -533,11 +599,13 @@ class AtomyMallApp {
   // 9. 정회원 가입 브릿지 핸들러
   handleMemberBridge(product) {
     let sponsorId = "";
+    let sponsorName = "";
     let sponsorInfo = "";
 
     if (this.config.myAtomyId) {
       sponsorId = this.config.myAtomyId;
-      sponsorInfo = `(내 파트너십 직하위 - ${this.config.myAtomyName || '내 계정'} 추천인 자동지정)`;
+      sponsorName = this.config.myAtomyName || "내 파트너십";
+      sponsorInfo = `(내 파트너십 직하위 - ${sponsorName} 추천인 자동지정)`;
     } else {
       if (!this.config.sponsors || this.config.sponsors.length === 0) {
         alert("배정 가능한 후원인 정보가 없습니다. 상단에서 [내 회원번호]를 입력해주세요.");
@@ -547,6 +615,7 @@ class AtomyMallApp {
       const sponsor = this.config.sponsors[currentIdx];
       sponsor.allocatedCount = (sponsor.allocatedCount || 0) + 1;
       sponsorId = sponsor.id;
+      sponsorName = sponsor.name;
       sponsorInfo = `[${sponsor.leg}] - ${sponsor.name} 님 직하위 자동배정`;
     }
 
@@ -554,10 +623,13 @@ class AtomyMallApp {
     this.saveConfig();
 
     this.copyToClipboard(sponsorId, () => {
-      this.showToast(`후원인 번호(${sponsorId})가 자동 복사되었습니다!`);
+      this.showToast(`후원인 번호(${sponsorId} / ${sponsorName})가 자동 복사되었습니다!`);
     });
 
     this.dom.copiedSponsorId.innerText = sponsorId;
+    if (this.dom.copiedSponsorName) {
+      this.dom.copiedSponsorName.innerText = `👤 ${sponsorName} 님`;
+    }
     this.dom.copiedSponsorInfo.innerText = sponsorInfo;
     this.dom.bridgeModal.classList.add("active");
   }
@@ -766,8 +838,8 @@ class AtomyMallApp {
         <!-- 루트 노드 -->
         <div class="tree-node-card root" data-id="${root.id}" data-name="${root.name}">
           <span class="tree-node-role">👑 대표</span>
-          <div class="tree-node-name">${root.name}</div>
-          <div class="tree-node-id">${root.id}</div>
+          <div class="tree-node-id" style="font-size:11px; color:#38bdf8; font-weight:800;">${root.id}</div>
+          <div class="tree-node-name" style="margin-top:2px;">${root.name}</div>
           <div class="tree-node-pv">${(root.pv || 300000).toLocaleString()} PV</div>
         </div>
 
@@ -801,8 +873,8 @@ class AtomyMallApp {
     return `
       <div class="tree-node-card ${branchClass}" data-id="${node.id}" data-name="${node.name}">
         <span class="tree-node-role">${node.level || '회원'}</span>
-        <div class="tree-node-name">${node.name}</div>
-        <div class="tree-node-id">${node.id}</div>
+        <div class="tree-node-id" style="font-size:11px; color:#cbd5e1; font-weight:700;">${node.id}</div>
+        <div class="tree-node-name" style="margin-top:2px;">${node.name}</div>
         <div class="tree-node-pv">${(node.pv || 0).toLocaleString()} PV</div>
       </div>
 
@@ -832,8 +904,8 @@ class AtomyMallApp {
     return `
       <div class="tree-node-card" style="min-width: 75px; padding: 6px 8px;" data-id="${node.id}" data-name="${node.name}">
         <span class="tree-node-role" style="font-size:8px;">${legTitle}</span>
-        <div class="tree-node-name" style="font-size:11px;">${node.name}</div>
-        <div class="tree-node-id" style="font-size:9px;">${node.id}</div>
+        <div class="tree-node-id" style="font-size:10px; color:#cbd5e1; font-weight:700;">${node.id}</div>
+        <div class="tree-node-name" style="font-size:11px; margin-top:1px;">${node.name}</div>
         <div class="tree-node-pv" style="font-size:9px;">${(node.pv || 0).toLocaleString()} PV</div>
       </div>
     `;

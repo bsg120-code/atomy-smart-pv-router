@@ -39,11 +39,17 @@
         <div id="my-id-badge" class="my-id-status-badge empty">미연결</div>
       </div>
       <div class="my-id-form">
-        <input type="text" id="input-my-atomy-id" class="my-id-input" placeholder="회원번호 입력 (예: 41234567)" maxlength="15">
+        <input type="text" id="input-my-atomy-id" class="my-id-input" placeholder="회원번호(아이디) 입력 (예: 41234567)" maxlength="15">
         <button id="btn-save-my-id" class="btn-save-my-id">에터미 연결·로그인</button>
       </div>
+      <!-- 아이디 바로 아래 이름 입력 및 표기 영역 -->
+      <div class="my-name-row">
+        <span class="my-name-label">👤 회원 성함</span>
+        <input type="text" id="input-my-atomy-name" class="my-name-input" placeholder="이름 입력 (예: 홍길동)" maxlength="20">
+        <span id="my-name-display-tag" class="my-name-display-tag">미등록</span>
+      </div>
       <div class="my-id-desc" id="my-id-desc-text">
-        회원번호를 입력하고 <strong>[에터미 연결·로그인]</strong>을 누르면 회원번호가 복사되고 <strong>애터미 공식 로그인 화면</strong>으로 즉시 이동합니다.
+        회원번호와 이름을 입력하고 <strong>[에터미 연결·로그인]</strong>을 누르면 회원번호가 복사되고 <strong>애터미 공식 로그인 화면</strong>으로 즉시 이동합니다.
       </div>
       <!-- 연결 완료 시 노출되는 원클릭 바로가기 바 -->
       <div id="my-id-quick-actions" class="my-id-quick-actions" style="display: none;">
@@ -137,6 +143,9 @@
       <div class="sponsor-box">
         <p style="font-size: 11px; color: #94a3b8; font-weight: 700;">배정된 공식 후원인 회원번호</p>
         <div id="copied-sponsor-id" class="sponsor-id-val">41029384</div>
+        <div id="copied-sponsor-name" style="font-size: 15px; color: #38bdf8; font-weight: 800; margin-top: 2px;">
+          👤 이*수 님
+        </div>
         <p id="copied-sponsor-info" style="font-size: 12px; color: #f472b6; font-weight: 800; margin-top: 4px;">
           (좌측 1라인 - 이*수 님 직하위 배정)
         </p>

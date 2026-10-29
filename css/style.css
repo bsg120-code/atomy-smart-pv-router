@@ -209,6 +209,52 @@ body {
   transform: translateY(-1px);
 }
 
+/* 아이디 아래 이름 표기 및 입력 행 */
+.my-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  background: rgba(9, 13, 22, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+
+.my-name-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #38bdf8;
+  white-space: nowrap;
+}
+
+.my-name-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  outline: none;
+  min-width: 0;
+}
+
+.my-name-input::placeholder {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.my-name-display-tag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  white-space: nowrap;
+}
+
 .my-id-desc {
   font-size: 11px;
   color: #94a3b8;
