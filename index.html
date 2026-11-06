@@ -77,6 +77,37 @@
         <span class="hero-tag">🎁 후원인 자동 매칭</span>
         <span class="hero-tag">💰 좌·우 레그 밸런싱</span>
       </div>
+      <button type="button" id="btn-open-step-guide" class="btn-hero-guide">
+        📋 회원가입 시점별 절차 & 안내문 한눈에 보기 👉
+      </button>
+    </section>
+
+    <!-- 2-1. 시점별 회원가입 절차 인터랙티브 안내 카드 -->
+    <section class="join-timeline-section" id="join-timeline-section">
+      <div class="timeline-header">
+        <div>
+          <div class="timeline-badge">STEP-BY-STEP GUIDE</div>
+          <h2 class="timeline-title">📌 회원가입 시점별 절차 & 맞춤 안내문</h2>
+        </div>
+        <button type="button" id="btn-copy-all-guide" class="btn-copy-guide-all">
+          💬 전체 안내문 복사
+        </button>
+      </div>
+      <p class="timeline-sub">
+        가입 진행 단계(시점)를 선택하면 해당 시점에 꼭 필요한 안내문과 주의사항을 확인하고 카톡/문자로 복사할 수 있습니다.
+      </p>
+
+      <!-- 시점 선택 탭 (1~5단계) -->
+      <div class="step-selector-bar" id="step-selector-bar">
+        <button type="button" class="step-pill active" data-step="0">1. 가입 전 준비</button>
+        <button type="button" class="step-pill" data-step="1">2. 인증·약관</button>
+        <button type="button" class="step-pill" data-step="2">3. 정보 입력</button>
+        <button type="button" class="step-pill" data-step="3">4. 후원인 입력★</button>
+        <button type="button" class="step-pill" data-step="4">5. 가입 완료 후</button>
+      </div>
+
+      <!-- 선택된 시점 상세 안내 카드 (JS에서 렌더링) -->
+      <div id="step-detail-card" class="step-detail-card"></div>
     </section>
 
     <!-- 3. 실시간 PV 캐시백 시뮬레이터 위젯 -->
@@ -152,9 +183,19 @@
       </div>
 
       <div class="guide-step-box">
-        <p style="margin-bottom: 6px;"><b>1️⃣ [공식 가입 화면]</b> 버튼을 누르면 애터미 공식 가입창으로 이동합니다.</p>
-        <p style="margin-bottom: 6px;">2️⃣ 본인인증 진행 후 후원인 입력창에 <b>[붙여넣기]</b>만 하시면 즉시 최적 라인으로 배치됩니다.</p>
-        <p>3️⃣ 가입 및 상품 문의는 <b>애터미 고객행복센터(1544-8580)</b> 또는 마이오피스에서 확인하실 수 있습니다.</p>
+        <div class="modal-step-header">
+          <span>📋 가입 진행 시점별 핵심 가이드</span>
+          <button type="button" id="btn-copy-modal-guide" class="btn-mini-copy">안내문 복사</button>
+        </div>
+        <div class="modal-step-tabs" id="modal-step-tabs">
+          <button type="button" class="modal-step-tab active" data-mstep="0">① 시작·인증</button>
+          <button type="button" class="modal-step-tab" data-mstep="1">② 정보입력</button>
+          <button type="button" class="modal-step-tab" data-mstep="2">③ 후원인지정★</button>
+          <button type="button" class="modal-step-tab" data-mstep="3">④ 가입완료</button>
+        </div>
+        <div id="modal-step-body" class="modal-step-body">
+          <!-- JS에서 시점별 안내 렌더링 -->
+        </div>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 8px;">

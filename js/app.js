@@ -11,6 +11,8 @@ class AtomyMallApp {
     this.currentCategory = "all";
     this.selectedCartProducts = new Set(["prod-1"]);
     this.currentAdminTab = "dashboard"; // 'dashboard' | 'genealogy'
+    this.currentJoinStepIndex = 0;
+    this.currentModalStepIndex = 0;
     this.dom = {};
   }
 
@@ -54,6 +56,8 @@ class AtomyMallApp {
     this.renderProducts();
     this.updatePvCalculator();
     this.updateRoutingPreview();
+    this.renderJoinStepGuide();
+    this.renderModalStepGuide();
   }
 
   cacheDom() {
@@ -91,6 +95,16 @@ class AtomyMallApp {
       copiedSponsorInfo: document.getElementById("copied-sponsor-info"),
       btnGoAtomyJoin: document.getElementById("btn-go-atomy-join"),
       btnCloseBridge: document.getElementById("btn-close-bridge"),
+      modalStepTabs: document.getElementById("modal-step-tabs"),
+      modalStepBody: document.getElementById("modal-step-body"),
+      btnCopyModalGuide: document.getElementById("btn-copy-modal-guide"),
+
+      // 시점별 회원가입 가이드 섹션
+      btnOpenStepGuide: document.getElementById("btn-open-step-guide"),
+      joinTimelineSection: document.getElementById("join-timeline-section"),
+      btnCopyAllGuide: document.getElementById("btn-copy-all-guide"),
+      stepSelectorBar: document.getElementById("step-selector-bar"),
+      stepDetailCard: document.getElementById("step-detail-card"),
       
       // 관리자 모달
       adminModal: document.getElementById("admin-modal"),
@@ -201,6 +215,36 @@ class AtomyMallApp {
     // 모달 닫기
     this.dom.btnCloseBridge.addEventListener("click", () => this.closeBridgeModal());
     this.dom.btnGoAtomyJoin.addEventListener("click", () => this.goToAtomyJoin());
+
+    // 시점별 회원가입 가이드 이벤트
+    if (this.dom.btnOpenStepGuide && this.dom.joinTimelineSection) {
+      this.dom.btnOpenStepGuide.addEventListener("click", () => {
+        this.dom.joinTimelineSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        this.showToast("회원가입 시점별 안내문 카드에서 단계별로 확인·복사하세요!");
+      });
+    }
+    if (this.dom.stepSelectorBar) {
+      this.dom.stepSelectorBar.querySelectorAll(".step-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          this.currentJoinStepIndex = Number(btn.dataset.step) || 0;
+          this.renderJoinStepGuide();
+        });
+      });
+    }
+    if (this.dom.btnCopyAllGuide) {
+      this.dom.btnCopyAllGuide.addEventListener("click", () => this.copyAllJoinGuides());
+    }
+    if (this.dom.modalStepTabs) {
+      this.dom.modalStepTabs.querySelectorAll(".modal-step-tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+          this.currentModalStepIndex = Number(tab.dataset.mstep) || 0;
+          this.renderModalStepGuide();
+        });
+      });
+    }
+    if (this.dom.btnCopyModalGuide) {
+      this.dom.btnCopyModalGuide.addEventListener("click", () => this.copyCurrentModalGuide());
+    }
 
     // 관리자 진입
     this.dom.btnOpenAdmin.addEventListener("click", () => this.openAdminModal());
@@ -557,6 +601,8 @@ class AtomyMallApp {
 
   // 7. 하단 라우팅 상태 미리보기 업데이트
   updateRoutingPreview() {
+    this.renderJoinStepGuide();
+
     if (this.config.myAtomyId) {
       if (this.dom.adminStatusLeg) {
         this.dom.adminStatusLeg.innerText = `현재 우선 배정: 내 회원번호 직결`;
@@ -631,7 +677,156 @@ class AtomyMallApp {
       this.dom.copiedSponsorName.innerText = `👤 ${sponsorName} 님`;
     }
     this.dom.copiedSponsorInfo.innerText = sponsorInfo;
+    this.currentModalStepIndex = 2; // 후원인 지정 핵심 시점을 기본으로 강조하거나 0단계부터 확인 가능
+    this.renderModalStepGuide(sponsorId, sponsorName);
     this.dom.bridgeModal.classList.add("active");
+  }
+
+  // 현재 활성 후원인 번호 및 성함 반환
+  getActiveSponsorInfo() {
+    if (this.config.myAtomyId) {
+      return {
+        id: this.config.myAtomyId,
+        name: this.config.myAtomyName || this.findMemberNameById(this.config.myAtomyId) || "내 파트너십"
+      };
+    }
+    if (this.config.sponsors && this.config.sponsors.length > 0) {
+      const idx = this.config.currentQueueIndex % this.config.sponsors.length;
+      const sp = this.config.sponsors[idx];
+      return { id: sp.id, name: sp.name };
+    }
+    return { id: "41029384", name: "이*수" };
+  }
+
+  // 시점별 안내문 내 치환자({{SPONSOR_ID}}, {{SPONSOR_NAME}}) 적용
+  formatGuideText(text, customId, customName) {
+    const active = this.getActiveSponsorInfo();
+    const sId = customId || active.id;
+    const sName = customName || active.name;
+    return (text || "")
+      .replace(/\{\{SPONSOR_ID\}\}/g, sId)
+      .replace(/\{\{SPONSOR_NAME\}\}/g, sName);
+  }
+
+  // 메인 화면: 시점별 회원가입 절차 카드 렌더링
+  renderJoinStepGuide() {
+    if (!this.dom.stepDetailCard) return;
+    const guides = this.config.joinStepGuides || DEFAULT_CONFIG.joinStepGuides || [];
+    if (guides.length === 0) return;
+
+    const idx = Math.min(guides.length - 1, Math.max(0, this.currentJoinStepIndex));
+    const item = guides[idx];
+
+    if (this.dom.stepSelectorBar) {
+      this.dom.stepSelectorBar.querySelectorAll(".step-pill").forEach((btn, i) => {
+        btn.classList.toggle("active", i === idx);
+      });
+    }
+
+    const formattedScript = this.formatGuideText(item.scriptTemplate);
+    const checklistHtml = (item.steps || [])
+      .map(line => `<li>${this.formatGuideText(line)}</li>`)
+      .join("");
+
+    this.dom.stepDetailCard.innerHTML = `
+      <div class="step-detail-top">
+        <span class="step-timing-tag">${item.timing}</span>
+        <span style="font-size:11px; color:#94a3b8; font-weight:700;">STEP ${item.step} / ${guides.length}</span>
+      </div>
+      <div class="step-detail-title">${this.formatGuideText(item.title)}</div>
+      <ul class="step-checklist">
+        ${checklistHtml}
+      </ul>
+      <div class="step-msg-preview" id="current-step-script-box">${formattedScript}</div>
+      <div class="step-action-row">
+        <button type="button" class="btn-step-copy" id="btn-copy-this-step">
+          📋 STEP ${item.step} 시점 안내문 복사하기
+        </button>
+        <button type="button" class="btn-step-next" id="btn-next-join-step">
+          다음 시점 👉
+        </button>
+      </div>
+    `;
+
+    const btnCopyStep = document.getElementById("btn-copy-this-step");
+    if (btnCopyStep) {
+      btnCopyStep.addEventListener("click", () => {
+        this.copyToClipboard(formattedScript, () => {
+          this.showToast(`[STEP ${item.step} 안내문]이 복사되었습니다! 카톡이나 문자에 붙여넣으세요.`);
+        });
+      });
+    }
+
+    const btnNextStep = document.getElementById("btn-next-join-step");
+    if (btnNextStep) {
+      btnNextStep.addEventListener("click", () => {
+        this.currentJoinStepIndex = (idx + 1) % guides.length;
+        this.renderJoinStepGuide();
+      });
+    }
+  }
+
+  // 전체 시점(1~5단계) 통합 안내문 복사
+  copyAllJoinGuides() {
+    const guides = this.config.joinStepGuides || DEFAULT_CONFIG.joinStepGuides || [];
+    const active = this.getActiveSponsorInfo();
+    const header = `✨ [애터미 정회원 무료가입 시점별 전체 가이드]\n배정 후원인: ${active.id} (${active.name} 님)\n공식 가입 링크: https://kr.atomy.com/login\n`;
+    const body = guides.map(g => this.formatGuideText(g.scriptTemplate)).join("\n\n--------------------\n\n");
+    const fullText = `${header}\n${body}`;
+
+    this.copyToClipboard(fullText, () => {
+      this.showToast("전 과정(1~5단계) 시점별 안내문이 모두 복사되었습니다!");
+    });
+  }
+
+  // 브릿지 모달 내부 시점별 가이드 렌더링
+  renderModalStepGuide(customId, customName) {
+    if (!this.dom.modalStepBody) return;
+    const active = this.getActiveSponsorInfo();
+    const sId = customId || (this.dom.copiedSponsorId ? this.dom.copiedSponsorId.innerText.trim() : active.id);
+    const sName = customName || active.name;
+
+    const modalSteps = [
+      {
+        title: "시점 ① [공식몰 이동 & 본인인증]",
+        desc: `• 아래 <b>[공식 가입 화면으로 이동하기]</b> 클릭 후 <b>[회원가입] → [내국인(만 20세 이상)]</b>을 선택하세요.<br>• 약관 <b>전체 동의</b> 후 본인 명의 휴대폰으로 인증을 진행합니다.`
+      },
+      {
+        title: "시점 ② [회원 기본정보 입력]",
+        desc: `• 로그인 <b>비밀번호</b>와 <b>게스트 비밀번호(예: 1234)</b>를 설정합니다.<br>• 상품을 배송받을 기본 주소와 이메일을 입력하고 다음으로 이동합니다.`
+      },
+      {
+        title: "시점 ③ [★핵심★ 후원인 번호 붙여넣기]",
+        desc: `• 후원인 입력칸에 자동 복사된 <b style="color:#fde047;">[${sId}]</b>를 <b>붙여넣기(Ctrl+V)</b> 후 <b>[조회/확인]</b>을 누릅니다.<br>• 후원인 성함 <b style="color:#38bdf8;">[${sName} 님]</b>과 소속 센터 자동 매칭을 확인하고 완료합니다.`
+      },
+      {
+        title: "시점 ④ [가입 완료 직후 ID 연결]",
+        desc: `• 가입 완료 시 발급된 <b>[내 회원번호 8자리]</b>를 꼭 저장해 두세요.<br>• 본 페이지 상단 입력칸에 내 회원번호와 이름을 연결하면 즉시 공식몰 로그인 및 PV 적립이 시작됩니다.`
+      }
+    ];
+
+    const idx = Math.min(modalSteps.length - 1, Math.max(0, this.currentModalStepIndex));
+    if (this.dom.modalStepTabs) {
+      this.dom.modalStepTabs.querySelectorAll(".modal-step-tab").forEach((tab, i) => {
+        tab.classList.toggle("active", i === idx);
+      });
+    }
+
+    const current = modalSteps[idx];
+    this.dom.modalStepBody.innerHTML = `
+      <div style="font-weight:800; color:#f472b6; margin-bottom:4px;">${current.title}</div>
+      <div>${current.desc}</div>
+    `;
+  }
+
+  copyCurrentModalGuide() {
+    const guides = this.config.joinStepGuides || DEFAULT_CONFIG.joinStepGuides || [];
+    const mapIdx = [1, 2, 3, 4][this.currentModalStepIndex] || 0;
+    const item = guides[mapIdx] || guides[0];
+    const formatted = this.formatGuideText(item.scriptTemplate);
+    this.copyToClipboard(formatted, () => {
+      this.showToast("선택한 시점의 상세 가입 안내문이 복사되었습니다!");
+    });
   }
 
   copyToClipboard(text, callback) {
