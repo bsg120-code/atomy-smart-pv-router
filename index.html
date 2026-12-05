@@ -48,16 +48,32 @@
         <input type="text" id="input-my-atomy-name" class="my-name-input" placeholder="이름 입력 (예: 홍길동)" maxlength="20">
         <span id="my-name-display-tag" class="my-name-display-tag">미등록</span>
       </div>
+      <!-- 공식 개인상품관 / 간편구매 링크 입력 (미가입자 구매 시 실적 적립용) -->
+      <div class="my-shop-url-row" id="my-shop-url-row">
+        <span class="my-shop-label">🛒 간편구매 URL</span>
+        <input type="url" id="input-my-shop-url" class="my-name-input" placeholder="애터미 개인상품관/간편구매 링크 (선택)">
+      </div>
+      <!-- 방문자(미가입자) 전용 추천인 연결 배너 (?ref= 파라미터 접속 시 노출) -->
+      <div id="visitor-ref-banner" class="visitor-ref-banner" style="display: none;">
+        <div class="visitor-ref-info">
+          <span class="visitor-ref-badge">실적 자동 연동</span>
+          <strong id="visitor-ref-text">홍길동 (41234567) 님 전용 쇼핑몰</strong>
+        </div>
+        <p class="visitor-ref-sub">본 링크를 통해 상품 구매 또는 무료 가입 시 해당 추천인 실적으로 안전하게 연결됩니다.</p>
+      </div>
       <div class="my-id-desc" id="my-id-desc-text">
         회원번호와 이름을 입력하고 <strong>[에터미 연결·로그인]</strong>을 누르면 회원번호가 복사되고 <strong>애터미 공식 로그인 화면</strong>으로 즉시 이동합니다.
       </div>
       <!-- 연결 완료 시 노출되는 원클릭 바로가기 바 -->
       <div id="my-id-quick-actions" class="my-id-quick-actions" style="display: none;">
+        <button type="button" id="btn-copy-my-share-link" class="btn-quick-link share">
+          🔗 내 판매 링크 복사
+        </button>
         <button type="button" id="btn-quick-login" class="btn-quick-link primary">
-          🔐 아이디 복사 & 애터미 로그인 창 열기
+          🔐 로그인 창
         </button>
         <button type="button" id="btn-quick-mall" class="btn-quick-link">
-          🛒 공식몰 메인
+          🛒 공식몰
         </button>
         <button type="button" id="btn-quick-disconnect" class="btn-quick-link danger" title="연결 해제">
           해제
@@ -375,6 +391,43 @@
 
       </div>
 
+    </div>
+  </div>
+
+  <!-- ==================== 모달 3: 미가입자 간편구매 실적 귀속 브릿지 ==================== -->
+  <div id="easybuy-modal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-content" style="padding: 24px;">
+      <div class="modal-header-icon">🛒</div>
+      <h3 style="font-size: 19px; font-weight: 800; text-align: center; color: #fff; line-height: 1.35;">
+        <span id="easybuy-modal-prod-name">상품</span><br>
+        <span style="color: #38bdf8;">추천인 실적 적립</span>으로 연결합니다!
+      </h3>
+
+      <div class="sponsor-box" style="margin: 14px 0;">
+        <p style="font-size: 11px; color: #94a3b8; font-weight: 700;">적립 예정 회원번호 (판매자)</p>
+        <div id="easybuy-sponsor-id" class="sponsor-id-val" style="font-size: 26px;">41234567</div>
+        <div id="easybuy-sponsor-name" style="font-size: 14px; color: #38bdf8; font-weight: 800;">👤 내 파트너십 님</div>
+        <p id="easybuy-pv-badge" style="font-size: 12px; color: #34d399; font-weight: 800; margin-top: 6px;">
+          + 54,600 PV 실적 귀속 대상
+        </p>
+      </div>
+
+      <div class="guide-step-box" id="easybuy-guide-box">
+        <p style="margin-bottom: 6px;">💡 <b>애터미 공식 정책 안내:</b> 미가입자(비회원) 구매 실적이 내 계정에 100% 적립되려면 <b>① 내 개인상품관(간편구매) 링크</b>로 결제하거나, <b>② 무료 정회원 가입(후원인 자동지정)</b> 후 구매해야 합니다.</p>
+        <p style="color: #fbbf24; font-size: 11px;">※ 상단 [간편구매 URL] 칸에 애터미 공식 개인상품관 링크를 입력해 두시면, 이 창 없이 바로 간편결제로 연결됩니다.</p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <button id="btn-easybuy-member-join" class="btn-action btn-member-bridge" style="justify-content: center; font-size: 14px; padding: 13px;">
+          🎁 1분 무료 가입 후 내 실적으로 구매하기 👉
+        </button>
+        <button id="btn-easybuy-direct-mall" class="btn-action btn-easy-buy" style="justify-content: center; font-size: 13px; padding: 12px;">
+          ⚡ 애터미 공식몰로 바로 이동하기
+        </button>
+        <button id="btn-close-easybuy" style="background: rgba(255,255,255,0.08); color: #94a3b8; border: none; padding: 11px; border-radius: 12px; font-weight: 700; cursor: pointer;">
+          창 닫기
+        </button>
+      </div>
     </div>
   </div>
 

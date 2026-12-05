@@ -3,6 +3,7 @@ const DEFAULT_CONFIG = {
   adminPasscode: "1234",
   myAtomyId: "", // 사용자 본인의 애터미 회원번호 (아이디)
   myAtomyName: "내 파트너십", // 회원 이름
+  myPersonalShopUrl: "", // 애터미 공식 개인상품관(PPS) 또는 간편구매(Easy Buy) 공유 링크
   atomyLoginUrl: "https://kr.atomy.com/login?returnUrl=%2Fmain", // 애터미 공식 홈페이지 로그인 URL
   atomyJoinUrl: "https://kr.atomy.com/login", // 애터미 공식 회원가입/로그인 진입 URL
   defaultEasyBuyUrl: "https://kr.atomy.com/main", // 애터미 공식 쇼핑몰 메인 URL
@@ -79,7 +80,9 @@ const DEFAULT_CONFIG = {
   stats: {
     totalViews: 142,
     easyBuyClicks: 38,
-    memberJoinClicks: 27
+    memberJoinClicks: 27,
+    creditedPv: 54600,
+    creditedPrice: 88000
   },
 
   // 카테고리 목록

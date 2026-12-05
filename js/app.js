@@ -13,6 +13,8 @@ class AtomyMallApp {
     this.currentAdminTab = "dashboard"; // 'dashboard' | 'genealogy'
     this.currentJoinStepIndex = 0;
     this.currentModalStepIndex = 0;
+    this.isVisitorMode = false;
+    this.pendingEasyBuyProduct = null;
     this.dom = {};
   }
 
@@ -48,6 +50,7 @@ class AtomyMallApp {
 
   // 3. 앱 초기화
   init() {
+    this.applyReferralFromUrl();
     this.cacheDom();
     this.bindEvents();
     this.recordPageView();
@@ -60,17 +63,46 @@ class AtomyMallApp {
     this.renderModalStepGuide();
   }
 
+  // 공유 링크(?ref=회원번호&name=이름&shop=간편구매URL) 접속 시 추천인 실적 자동 연동
+  applyReferralFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const refId = (params.get("ref") || "").trim();
+      const refName = (params.get("name") || "").trim();
+      const refShop = (params.get("shop") || "").trim();
+
+      if (refId) {
+        this.isVisitorMode = true;
+        this.config.myAtomyId = refId;
+        if (refName) {
+          this.config.myAtomyName = refName;
+        }
+        if (refShop) {
+          this.config.myPersonalShopUrl = refShop;
+        }
+        this.saveConfig();
+      }
+    } catch (e) {
+      console.warn("URL 파라미터 파싱 실패:", e);
+    }
+  }
+
   cacheDom() {
     this.dom = {
       // 상단 헤더 & 내 아이디 카드
       btnGoOfficialAtomy: document.getElementById("btn-go-official-atomy"),
       inputMyAtomyId: document.getElementById("input-my-atomy-id"),
       inputMyAtomyName: document.getElementById("input-my-atomy-name"),
+      inputMyShopUrl: document.getElementById("input-my-shop-url"),
+      myShopUrlRow: document.getElementById("my-shop-url-row"),
+      visitorRefBanner: document.getElementById("visitor-ref-banner"),
+      visitorRefText: document.getElementById("visitor-ref-text"),
       myNameDisplayTag: document.getElementById("my-name-display-tag"),
       btnSaveMyId: document.getElementById("btn-save-my-id"),
       myIdBadge: document.getElementById("my-id-badge"),
       myIdDescText: document.getElementById("my-id-desc-text"),
       myIdQuickActions: document.getElementById("my-id-quick-actions"),
+      btnCopyMyShareLink: document.getElementById("btn-copy-my-share-link"),
       btnQuickLogin: document.getElementById("btn-quick-login"),
       btnQuickMall: document.getElementById("btn-quick-mall"),
       btnQuickDisconnect: document.getElementById("btn-quick-disconnect"),
@@ -98,6 +130,16 @@ class AtomyMallApp {
       modalStepTabs: document.getElementById("modal-step-tabs"),
       modalStepBody: document.getElementById("modal-step-body"),
       btnCopyModalGuide: document.getElementById("btn-copy-modal-guide"),
+
+      // 비회원 구매 실적 적립 모달
+      easybuyModal: document.getElementById("easybuy-modal"),
+      easybuyModalProdName: document.getElementById("easybuy-modal-prod-name"),
+      easybuySponsorId: document.getElementById("easybuy-sponsor-id"),
+      easybuySponsorName: document.getElementById("easybuy-sponsor-name"),
+      easybuyPvBadge: document.getElementById("easybuy-pv-badge"),
+      btnEasybuyMemberJoin: document.getElementById("btn-easybuy-member-join"),
+      btnEasybuyDirectMall: document.getElementById("btn-easybuy-direct-mall"),
+      btnCloseEasybuy: document.getElementById("btn-close-easybuy"),
 
       // 시점별 회원가입 가이드 섹션
       btnOpenStepGuide: document.getElementById("btn-open-step-guide"),
@@ -197,6 +239,15 @@ class AtomyMallApp {
     }
 
     // 연결 완료 후 원클릭 바로가기 버튼들
+    if (this.dom.inputMyShopUrl) {
+      this.dom.inputMyShopUrl.addEventListener("input", () => {
+        this.config.myPersonalShopUrl = this.dom.inputMyShopUrl.value.trim();
+        this.saveConfig();
+      });
+    }
+    if (this.dom.btnCopyMyShareLink) {
+      this.dom.btnCopyMyShareLink.addEventListener("click", () => this.copyMyShareableLink());
+    }
     if (this.dom.btnQuickLogin) {
       this.dom.btnQuickLogin.addEventListener("click", () => this.openAtomyLoginWithMyId());
     }
@@ -205,6 +256,30 @@ class AtomyMallApp {
     }
     if (this.dom.btnQuickDisconnect) {
       this.dom.btnQuickDisconnect.addEventListener("click", () => this.disconnectMyAtomyId());
+    }
+
+    // 비회원 간편구매 실적 적립 모달 버튼
+    if (this.dom.btnCloseEasybuy) {
+      this.dom.btnCloseEasybuy.addEventListener("click", () => this.closeEasyBuyModal());
+    }
+    if (this.dom.easybuyModal) {
+      this.dom.easybuyModal.addEventListener("click", (e) => {
+        if (e.target === this.dom.easybuyModal) this.closeEasyBuyModal();
+      });
+    }
+    if (this.dom.btnEasybuyMemberJoin) {
+      this.dom.btnEasybuyMemberJoin.addEventListener("click", () => {
+        const prod = this.pendingEasyBuyProduct;
+        this.closeEasyBuyModal();
+        this.handleMemberBridge(prod || { id: "prod-1", name: "애터미 상품", pv: 0 });
+      });
+    }
+    if (this.dom.btnEasybuyDirectMall) {
+      this.dom.btnEasybuyDirectMall.addEventListener("click", () => {
+        const targetUrl = (this.config.myPersonalShopUrl || "").trim() || "https://kr.atomy.com/main";
+        this.closeEasyBuyModal();
+        window.open(targetUrl, "_blank");
+      });
     }
 
     // 관리자 내 아이디 저장
@@ -348,6 +423,9 @@ class AtomyMallApp {
     if (this.dom.inputMyAtomyName) {
       this.dom.inputMyAtomyName.value = myName === "내 파트너십" && !myId ? "" : myName;
     }
+    if (this.dom.inputMyShopUrl) {
+      this.dom.inputMyShopUrl.value = (this.config.myPersonalShopUrl || "").trim();
+    }
     if (this.dom.myNameDisplayTag) {
       this.dom.myNameDisplayTag.innerText = myId && myName ? `✓ ${myName} 님` : (myName && myName !== "내 파트너십" ? `${myName} 님` : "이름 표기");
     }
@@ -364,8 +442,18 @@ class AtomyMallApp {
         this.dom.myIdBadge.innerText = `${myId} (${displayName}) 연결됨`;
         this.dom.myIdBadge.className = "my-id-status-badge";
       }
+      if (this.dom.visitorRefBanner && this.dom.visitorRefText) {
+        if (this.isVisitorMode) {
+          this.dom.visitorRefBanner.style.display = "block";
+          this.dom.visitorRefText.innerText = `${displayName} (${myId}) 님 전용 추천 몰`;
+        } else {
+          this.dom.visitorRefBanner.style.display = "none";
+        }
+      }
       if (this.dom.myIdDescText) {
-        this.dom.myIdDescText.innerHTML = `회원번호 <strong>${myId}</strong> · 성함 <strong>${displayName} 님</strong> 연결 완료! 로그인 창에서 <strong>붙여넣기(Ctrl+V)</strong>로 바로 로그인하세요.`;
+        this.dom.myIdDescText.innerHTML = this.config.myPersonalShopUrl
+          ? `회원번호 <strong>${myId} (${displayName} 님)</strong> + <strong>간편구매 URL</strong> 연동 완료! [🔗 내 판매 링크 복사]로 지인에게 공유하세요.`
+          : `회원번호 <strong>${myId} (${displayName} 님)</strong> 연결 완료! <strong>[🔗 내 판매 링크 복사]</strong>로 미가입자에게 공유하면 내 실적으로 연결됩니다.`;
       }
       if (this.dom.myIdQuickActions) {
         this.dom.myIdQuickActions.style.display = "flex";
@@ -374,6 +462,9 @@ class AtomyMallApp {
         this.dom.statMyIdDisplay.innerHTML = `${myId}<div style="font-size:12px; color:#f472b6; margin-top:2px;">👤 ${displayName} 님</div>`;
       }
     } else {
+      if (this.dom.visitorRefBanner) {
+        this.dom.visitorRefBanner.style.display = "none";
+      }
       if (this.dom.myIdBadge) {
         this.dom.myIdBadge.innerText = "미연결";
         this.dom.myIdBadge.className = "my-id-status-badge empty";
@@ -390,6 +481,33 @@ class AtomyMallApp {
     }
   }
 
+  // 내 전용 판매 링크(?ref=아이디&name=이름&shop=간편구매URL) 생성 및 복사
+  copyMyShareableLink() {
+    const myId = (this.config.myAtomyId || "").trim();
+    if (!myId) {
+      alert("먼저 상단에 내 애터미 회원번호(아이디)를 입력해주세요.");
+      return;
+    }
+
+    const myName = (this.config.myAtomyName || "").trim();
+    const myShop = (this.config.myPersonalShopUrl || "").trim();
+
+    const baseUrl = window.location.origin + window.location.pathname;
+    const params = new URLSearchParams();
+    params.set("ref", myId);
+    if (myName && myName !== "내 파트너십") {
+      params.set("name", myName);
+    }
+    if (myShop) {
+      params.set("shop", myShop);
+    }
+
+    const shareUrl = `${baseUrl}?${params.toString()}`;
+    this.copyToClipboard(shareUrl, () => {
+      this.showToast(`내 전용 판매 링크가 복사되었습니다! 미가입자에게 전달하세요.`);
+    });
+  }
+
   // 상단 입력창에서 내 아이디 저장 및 애터미 공식 홈페이지 로그인 연결
   saveMyAtomyIdFromInput(openLogin = true) {
     const rawVal = this.dom.inputMyAtomyId.value.trim();
@@ -400,9 +518,11 @@ class AtomyMallApp {
     }
 
     const inputName = this.dom.inputMyAtomyName ? this.dom.inputMyAtomyName.value.trim() : "";
+    const inputShop = this.dom.inputMyShopUrl ? this.dom.inputMyShopUrl.value.trim() : "";
     const autoName = this.findMemberNameById(rawVal);
     this.config.myAtomyId = rawVal;
     this.config.myAtomyName = inputName || autoName || this.config.myAtomyName || "내 파트너십";
+    this.config.myPersonalShopUrl = inputShop;
 
     this.saveConfig();
     this.updateMyIdUI();
@@ -432,14 +552,17 @@ class AtomyMallApp {
 
   // 연결된 내 아이디 해제
   disconnectMyAtomyId() {
+    this.isVisitorMode = false;
     this.config.myAtomyId = "";
     this.config.myAtomyName = "내 파트너십";
+    this.config.myPersonalShopUrl = "";
     if (this.dom.inputMyAtomyId) this.dom.inputMyAtomyId.value = "";
     if (this.dom.inputMyAtomyName) this.dom.inputMyAtomyName.value = "";
+    if (this.dom.inputMyShopUrl) this.dom.inputMyShopUrl.value = "";
     this.saveConfig();
     this.updateMyIdUI();
     this.updateRoutingPreview();
-    this.showToast("연결된 내 애터미 회원번호 및 이름이 해제되었습니다.");
+    this.showToast("연결된 내 애터미 회원번호 및 링크 설정이 해제되었습니다.");
   }
 
   // 관리자 패널에서 내 아이디 저장
@@ -586,17 +709,19 @@ class AtomyMallApp {
     });
   }
 
-  // 6. PV 계산기 위젯 업데이트
+  // 6. PV 계산기 위젯 업데이트 (미가입자 유입 구매 시 예상 실적 실시간 합산)
   updatePvCalculator(addedPv = 0) {
-    let totalPv = 54600 + addedPv;
-    let totalPrice = 88000;
+    let totalPv = (this.config.stats.creditedPv ?? 54600) + addedPv;
+    let totalPrice = this.config.stats.creditedPrice ?? 88000;
     const targetPv = 300000;
     const percent = Math.min(100, Math.round((totalPv / targetPv) * 100));
 
     if (this.dom.calcTotalPrice) this.dom.calcTotalPrice.innerText = `${totalPrice.toLocaleString()}원`;
-    if (this.dom.calcTotalPv) this.dom.calcTotalPv.innerText = `${totalPv.toLocaleString()} PV`;
+    if (this.dom.calcTotalPv) this.dom.calcTotalPv.innerText = `+ ${totalPv.toLocaleString()} PV`;
     if (this.dom.calcProgressBar) this.dom.calcProgressBar.style.width = `${percent}%`;
-    if (this.dom.calcPercentText) this.dom.calcPercentText.innerText = `${percent}% 도달 (${(targetPv - totalPv > 0 ? (targetPv - totalPv).toLocaleString() : 0)} PV 남음)`;
+    if (this.dom.calcPercentText) {
+      this.dom.calcPercentText.innerText = `300,000 PV 목표 중 ${percent}% 달성 (${(targetPv - totalPv > 0 ? (targetPv - totalPv).toLocaleString() : 0)} PV 남음)`;
+    }
   }
 
   // 7. 하단 라우팅 상태 미리보기 업데이트
@@ -627,18 +752,61 @@ class AtomyMallApp {
     }
   }
 
-  // 8. 비회원 간편구매 / 회원 로그인 구매 핸들러
+  // 8. 비회원 간편구매 / 미가입자 실적 귀속 핸들러
   handleEasyBuy(product) {
     this.config.stats.easyBuyClicks = (this.config.stats.easyBuyClicks || 0) + 1;
+    this.config.stats.creditedPv = (this.config.stats.creditedPv ?? 54600) + Number(product.pv || 0);
+    this.config.stats.creditedPrice = (this.config.stats.creditedPrice ?? 88000) + Number(product.price || 0);
     this.saveConfig();
+    this.updatePvCalculator();
 
-    if (this.config.myAtomyId) {
-      this.copyToClipboard(this.config.myAtomyId);
-      this.showToast(`내 회원번호 [${this.config.myAtomyId}] 복사 완료! 애터미 로그인 화면으로 이동합니다.`);
-      window.open("https://kr.atomy.com/login?returnUrl=%2Fmain", "_blank");
-    } else {
-      this.showToast(`[${product.name}] 공식 쇼핑몰로 이동합니다.`);
-      window.open("https://kr.atomy.com/main", "_blank");
+    const active = this.getActiveSponsorInfo();
+    const personalShop = (this.config.myPersonalShopUrl || "").trim();
+    const customProductUrl =
+      product.easyBuyUrl &&
+      product.easyBuyUrl !== "https://m.atomy.com" &&
+      product.easyBuyUrl !== "https://kr.atomy.com/main"
+        ? product.easyBuyUrl
+        : "";
+
+    // 1) 공식 개인상품관(PPS) 또는 간편구매 URL이 등록된 경우: 바로 PV 적립 결제창으로 직결
+    if (personalShop || customProductUrl) {
+      const targetUrl = customProductUrl || personalShop;
+      this.copyToClipboard(active.id);
+      this.showToast(`[${active.name} (${active.id}) 님] 실적 적립 전용 간편구매 창으로 이동합니다! (+${Number(product.pv).toLocaleString()} PV)`);
+      window.open(targetUrl, "_blank");
+      return;
+    }
+
+    // 2) 내 회원번호가 연결되어 있으나 간편구매 URL이 미등록된 경우: 실적 적립 안내 브릿지 모달 오픈
+    if (this.config.myAtomyId || active.id) {
+      this.pendingEasyBuyProduct = product;
+      this.copyToClipboard(active.id);
+      if (this.dom.easybuyModalProdName) {
+        this.dom.easybuyModalProdName.innerText = product.name;
+      }
+      if (this.dom.easybuySponsorId) {
+        this.dom.easybuySponsorId.innerText = active.id;
+      }
+      if (this.dom.easybuySponsorName) {
+        this.dom.easybuySponsorName.innerText = `👤 ${active.name} 님`;
+      }
+      if (this.dom.easybuyPvBadge) {
+        this.dom.easybuyPvBadge.innerText = `+ ${Number(product.pv).toLocaleString()} PV 실적 적립 대상`;
+      }
+      if (this.dom.easybuyModal) {
+        this.dom.easybuyModal.classList.add("active");
+      }
+      return;
+    }
+
+    this.showToast(`[${product.name}] 공식 쇼핑몰로 이동합니다.`);
+    window.open("https://kr.atomy.com/main", "_blank");
+  }
+
+  closeEasyBuyModal() {
+    if (this.dom.easybuyModal) {
+      this.dom.easybuyModal.classList.remove("active");
     }
   }
 
