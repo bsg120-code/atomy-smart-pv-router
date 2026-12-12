@@ -29,7 +29,7 @@ class AtomyMallApp {
           ...parsed,
           stats: { ...DEFAULT_CONFIG.stats, ...(parsed.stats || {}) },
           sponsors: parsed.sponsors && parsed.sponsors.length > 0 ? parsed.sponsors : DEFAULT_CONFIG.sponsors,
-          products: parsed.products && parsed.products.length > 0 ? parsed.products : DEFAULT_CONFIG.products,
+          products: DEFAULT_CONFIG.products,
           genealogyTree: parsed.genealogyTree || DEFAULT_CONFIG.genealogyTree
         };
       }
