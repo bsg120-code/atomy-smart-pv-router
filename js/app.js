@@ -15,6 +15,7 @@ class AtomyMallApp {
     this.currentModalStepIndex = 0;
     this.isVisitorMode = false;
     this.pendingEasyBuyProduct = null;
+    this.liveClockTimer = null;
     this.dom = {};
   }
 
@@ -183,6 +184,7 @@ class AtomyMallApp {
       
       // 브릿지 모달
       bridgeModal: document.getElementById("bridge-modal"),
+      bridgeLiveProductBox: document.getElementById("bridge-live-product-box"),
       copiedSponsorId: document.getElementById("copied-sponsor-id"),
       copiedSponsorName: document.getElementById("copied-sponsor-name"),
       copiedSponsorInfo: document.getElementById("copied-sponsor-info"),
@@ -198,6 +200,7 @@ class AtomyMallApp {
 
       // 비회원 구매 실적 적립 & 수령주소 변경 모달
       easybuyModal: document.getElementById("easybuy-modal"),
+      easybuyLiveProductBox: document.getElementById("easybuy-live-product-box"),
       easybuyModalProdName: document.getElementById("easybuy-modal-prod-name"),
       easybuySponsorId: document.getElementById("easybuy-sponsor-id"),
       easybuySponsorName: document.getElementById("easybuy-sponsor-name"),
@@ -930,8 +933,77 @@ class AtomyMallApp {
     if (this.dom.easybuyShipPhone) this.dom.easybuyShipPhone.value = savedShip.phone || "";
     if (this.dom.easybuyShipAddr) this.dom.easybuyShipAddr.value = savedShip.addr || "";
 
+    this.renderLiveProductInfo(this.dom.easybuyLiveProductBox, product);
+    this.startLiveProductClock();
+
     if (this.dom.easybuyModal) {
       this.dom.easybuyModal.classList.add("active");
+    }
+  }
+
+  // 팝업창 실시간 상품 안내 렌더링 (현재 시각 + 상품가/PV/배송기준/누적실적)
+  renderLiveProductInfo(container, product) {
+    if (!container || !product) return;
+    const nowStr = this.formatLiveTimestamp();
+    const price = Number(product.price || 0);
+    const pv = Number(product.pv || 0);
+    const shippingText = price >= 50000 ? "무료배송 (5만원↑)" : "3,000원 (5만원↑ 무료)";
+    const totalCreditedPv = Number(this.config.stats.creditedPv ?? 54600);
+    const easyBuyCount = Number(this.config.stats.easyBuyClicks || 0);
+
+    container.innerHTML = `
+      <div class="live-prod-header">
+        <span class="live-dot-badge">🟢 LIVE 실시간 상품 안내</span>
+        <span class="live-clock-text" data-live-clock>${nowStr}</span>
+      </div>
+      <div class="live-prod-row">
+        <img src="${product.imageUrl}" alt="${product.name}" class="live-prod-thumb"
+             onerror="this.src='https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300'">
+        <div class="live-prod-meta">
+          <div class="live-prod-title">${product.name}</div>
+          <div class="live-prod-desc">${product.desc || ""}</div>
+        </div>
+      </div>
+      <div class="live-prod-stats">
+        <div class="live-stat-cell">
+          <div class="live-stat-label">실시간 회원가</div>
+          <div class="live-stat-val">${price.toLocaleString()}원</div>
+        </div>
+        <div class="live-stat-cell">
+          <div class="live-stat-label">적립 포인트</div>
+          <div class="live-stat-val" style="color:#f472b6;">+${pv.toLocaleString()} PV</div>
+        </div>
+        <div class="live-stat-cell">
+          <div class="live-stat-label">배송 / 누적</div>
+          <div class="live-stat-val" style="color:#34d399;">${shippingText}</div>
+        </div>
+      </div>
+      <div style="font-size:10px; color:#94a3b8; margin-top:6px; text-align:right;">
+        실시간 누적 적립: <b style="color:#38bdf8;">${totalCreditedPv.toLocaleString()} PV</b> · 구매 클릭 <b>${easyBuyCount}회</b>
+      </div>
+    `;
+  }
+
+  formatLiveTimestamp() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  startLiveProductClock() {
+    this.stopLiveProductClock();
+    this.liveClockTimer = setInterval(() => {
+      const nowStr = this.formatLiveTimestamp();
+      document.querySelectorAll("[data-live-clock]").forEach((el) => {
+        el.textContent = nowStr;
+      });
+    }, 1000);
+  }
+
+  stopLiveProductClock() {
+    if (this.liveClockTimer) {
+      clearInterval(this.liveClockTimer);
+      this.liveClockTimer = null;
     }
   }
 
@@ -978,6 +1050,7 @@ class AtomyMallApp {
   }
 
   closeEasyBuyModal() {
+    this.stopLiveProductClock();
     if (this.dom.easybuyModal) {
       this.dom.easybuyModal.classList.remove("active");
     }
@@ -1019,6 +1092,8 @@ class AtomyMallApp {
 
     this.currentModalStepIndex = 2;
     this.renderModalStepGuide(sponsorId, sponsorName);
+    this.renderLiveProductInfo(this.dom.bridgeLiveProductBox, product);
+    this.startLiveProductClock();
     this.dom.bridgeModal.classList.add("active");
   }
 
@@ -1221,6 +1296,7 @@ class AtomyMallApp {
   }
 
   closeBridgeModal() {
+    this.stopLiveProductClock();
     this.dom.bridgeModal.classList.remove("active");
   }
 
