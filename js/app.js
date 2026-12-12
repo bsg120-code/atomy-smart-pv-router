@@ -63,7 +63,7 @@ class AtomyMallApp {
     this.renderModalStepGuide();
   }
 
-  // 공유 링크(?ref=개발자회원번호&name=이름&shop=간편구매URL&spId=마지막회원ID&spName=마지막회원이름&spLeg=배정레그) 접속 시 자동 연동
+  // 공유 링크(?ref=최초회원번호&name=이름&shop=간편구매URL&spId=마지막회원ID...) 접속 시 최초 발송 회원으로 실적 고정
   applyReferralFromUrl() {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -83,7 +83,15 @@ class AtomyMallApp {
         if (refShop) {
           this.config.myPersonalShopUrl = refShop;
         }
-        // 계보도 루트도 반드시 개발자(로그인) ID로 동기화
+        // 최초 링크 발송 회원 정보 고정 저장 (비회원이 재전달할 때도 유지)
+        this.config.originSender = {
+          id: refId,
+          name: refName || this.config.myAtomyName || "추천인",
+          shop: refShop || "",
+          spId: spId || "",
+          spName: spName || "",
+          spLeg: spLeg || ""
+        };
         this.syncGenealogyRoot();
 
         if (spId) {
@@ -94,12 +102,49 @@ class AtomyMallApp {
           };
         }
         this.saveConfig();
+      } else if (this.config.originSender && this.config.originSender.id) {
+        // 비회원이 주소창 없이 재방문해도 최초 발송 회원 정보 & URL 쿼리 유지
+        const orig = this.config.originSender;
+        this.isVisitorMode = true;
+        this.config.myAtomyId = orig.id;
+        this.config.myAtomyName = orig.name;
+        if (orig.shop) this.config.myPersonalShopUrl = orig.shop;
+        if (orig.spId) {
+          this.urlBalancedSponsor = {
+            id: orig.spId,
+            name: orig.spName || "마지막 회원",
+            leg: orig.spLeg || "좌·우 자동균형 최하단"
+          };
+        }
+        this.syncGenealogyRoot();
+        const keepUrl = this.buildShareUrlFromOrigin(orig);
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", keepUrl);
+        }
       } else {
         this.syncGenealogyRoot();
       }
     } catch (e) {
       console.warn("URL 파라미터 파싱 실패:", e);
     }
+  }
+
+  buildShareUrlFromOrigin(sender) {
+    const baseUrl = window.location.origin + window.location.pathname;
+    const params = new URLSearchParams();
+    params.set("ref", sender.id);
+    if (sender.name && sender.name !== "내 파트너십") {
+      params.set("name", sender.name);
+    }
+    if (sender.shop) {
+      params.set("shop", sender.shop);
+    }
+    if (sender.spId) {
+      params.set("spId", sender.spId);
+      params.set("spName", sender.spName || "");
+      params.set("spLeg", sender.spLeg || "");
+    }
+    return `${baseUrl}?${params.toString()}`;
   }
 
   cacheDom() {
@@ -112,6 +157,7 @@ class AtomyMallApp {
       myShopUrlRow: document.getElementById("my-shop-url-row"),
       visitorRefBanner: document.getElementById("visitor-ref-banner"),
       visitorRefText: document.getElementById("visitor-ref-text"),
+      btnVisitorForwardLink: document.getElementById("btn-visitor-forward-link"),
       myNameDisplayTag: document.getElementById("my-name-display-tag"),
       btnSaveMyId: document.getElementById("btn-save-my-id"),
       myIdBadge: document.getElementById("my-id-badge"),
@@ -272,6 +318,9 @@ class AtomyMallApp {
     }
     if (this.dom.btnCopyMyShareLink) {
       this.dom.btnCopyMyShareLink.addEventListener("click", () => this.copyMyShareableLink());
+    }
+    if (this.dom.btnVisitorForwardLink) {
+      this.dom.btnVisitorForwardLink.addEventListener("click", () => this.copyMyShareableLink());
     }
     if (this.dom.btnQuickLogin) {
       this.dom.btnQuickLogin.addEventListener("click", () => this.openAtomyLoginWithMyId());
@@ -547,8 +596,18 @@ class AtomyMallApp {
     }
   }
 
-  // 내 전용 판매 링크(?ref=개발자ID&name=이름&shop=간편구매URL&spId=마지막회원ID...) 생성 및 복사
+  // 내 전용 판매 링크 또는 비회원 재전달 링크 복사 (비회원 전달 시에도 최초 발송 회원 ID 100% 유지)
   copyMyShareableLink() {
+    // 비회원(방문자) 모드인 경우 최초 링크 발송 회원의 정보를 절대 변경하지 않고 그대로 유지하여 복사
+    if (this.isVisitorMode && this.config.originSender && this.config.originSender.id) {
+      const orig = this.config.originSender;
+      const shareUrl = this.buildShareUrlFromOrigin(orig);
+      this.copyToClipboard(shareUrl, () => {
+        this.showToast(`링크 복사 완료! 전달받은 분이 구매·가입해도 최초 추천인(${orig.name} / ${orig.id})께 실적이 연결됩니다.`);
+      });
+      return;
+    }
+
     const typedId = this.dom.inputMyAtomyId ? this.dom.inputMyAtomyId.value.trim() : "";
     const typedName = this.dom.inputMyAtomyName ? this.dom.inputMyAtomyName.value.trim() : "";
     if (typedId) {
@@ -570,24 +629,17 @@ class AtomyMallApp {
     const myShop = (this.config.myPersonalShopUrl || "").trim();
     const balanced = this.findAutoBalancedLastSponsor();
 
-    const baseUrl = window.location.origin + window.location.pathname;
-    const params = new URLSearchParams();
-    params.set("ref", myId);
-    if (myName && myName !== "내 파트너십") {
-      params.set("name", myName);
-    }
-    if (myShop) {
-      params.set("shop", myShop);
-    }
-    if (balanced && balanced.sponsorId) {
-      params.set("spId", balanced.sponsorId);
-      params.set("spName", balanced.sponsorName);
-      params.set("spLeg", balanced.legLabel);
-    }
+    const shareUrl = this.buildShareUrlFromOrigin({
+      id: myId,
+      name: myName,
+      shop: myShop,
+      spId: balanced ? balanced.sponsorId : "",
+      spName: balanced ? balanced.sponsorName : "",
+      spLeg: balanced ? balanced.legLabel : ""
+    });
 
-    const shareUrl = `${baseUrl}?${params.toString()}`;
     this.copyToClipboard(shareUrl, () => {
-      this.showToast(`전용 링크 복사 완료! (비회원 구매→내 실적 / 가입→${balanced.sponsorName}님 하위 연결)`);
+      this.showToast(`전용 링크 복사 완료! (비회원 구매·재전달→내 실적 / 가입→${balanced.sponsorName}님 하위 연결)`);
     });
   }
 
@@ -636,12 +688,17 @@ class AtomyMallApp {
   // 연결된 내 아이디 해제
   disconnectMyAtomyId() {
     this.isVisitorMode = false;
+    this.urlBalancedSponsor = null;
+    this.config.originSender = null;
     this.config.myAtomyId = "";
     this.config.myAtomyName = "내 파트너십";
     this.config.myPersonalShopUrl = "";
     if (this.dom.inputMyAtomyId) this.dom.inputMyAtomyId.value = "";
     if (this.dom.inputMyAtomyName) this.dom.inputMyAtomyName.value = "";
     if (this.dom.inputMyShopUrl) this.dom.inputMyShopUrl.value = "";
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
     this.saveConfig();
     this.updateMyIdUI();
     this.updateRoutingPreview();
