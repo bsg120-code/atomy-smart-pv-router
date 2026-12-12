@@ -63,13 +63,16 @@ class AtomyMallApp {
     this.renderModalStepGuide();
   }
 
-  // 공유 링크(?ref=회원번호&name=이름&shop=간편구매URL) 접속 시 추천인 실적 자동 연동
+  // 공유 링크(?ref=개발자회원번호&name=이름&shop=간편구매URL&spId=마지막회원ID&spName=마지막회원이름&spLeg=배정레그) 접속 시 자동 연동
   applyReferralFromUrl() {
     try {
       const params = new URLSearchParams(window.location.search);
       const refId = (params.get("ref") || "").trim();
       const refName = (params.get("name") || "").trim();
       const refShop = (params.get("shop") || "").trim();
+      const spId = (params.get("spId") || "").trim();
+      const spName = (params.get("spName") || "").trim();
+      const spLeg = (params.get("spLeg") || "").trim();
 
       if (refId) {
         this.isVisitorMode = true;
@@ -80,7 +83,19 @@ class AtomyMallApp {
         if (refShop) {
           this.config.myPersonalShopUrl = refShop;
         }
+        // 계보도 루트도 반드시 개발자(로그인) ID로 동기화
+        this.syncGenealogyRoot();
+
+        if (spId) {
+          this.urlBalancedSponsor = {
+            id: spId,
+            name: spName || "마지막 회원",
+            leg: spLeg || "좌·우 자동균형 최하단"
+          };
+        }
         this.saveConfig();
+      } else {
+        this.syncGenealogyRoot();
       }
     } catch (e) {
       console.warn("URL 파라미터 파싱 실패:", e);
@@ -125,18 +140,26 @@ class AtomyMallApp {
       copiedSponsorId: document.getElementById("copied-sponsor-id"),
       copiedSponsorName: document.getElementById("copied-sponsor-name"),
       copiedSponsorInfo: document.getElementById("copied-sponsor-info"),
+      bridgeBalanceSummary: document.getElementById("bridge-balance-summary"),
+      bridgeNewMemberName: document.getElementById("bridge-new-member-name"),
+      bridgeNewMemberId: document.getElementById("bridge-new-member-id"),
+      btnBridgeAttachTree: document.getElementById("btn-bridge-attach-tree"),
       btnGoAtomyJoin: document.getElementById("btn-go-atomy-join"),
       btnCloseBridge: document.getElementById("btn-close-bridge"),
       modalStepTabs: document.getElementById("modal-step-tabs"),
       modalStepBody: document.getElementById("modal-step-body"),
       btnCopyModalGuide: document.getElementById("btn-copy-modal-guide"),
 
-      // 비회원 구매 실적 적립 모달
+      // 비회원 구매 실적 적립 & 수령주소 변경 모달
       easybuyModal: document.getElementById("easybuy-modal"),
       easybuyModalProdName: document.getElementById("easybuy-modal-prod-name"),
       easybuySponsorId: document.getElementById("easybuy-sponsor-id"),
       easybuySponsorName: document.getElementById("easybuy-sponsor-name"),
       easybuyPvBadge: document.getElementById("easybuy-pv-badge"),
+      easybuyShipName: document.getElementById("easybuy-ship-name"),
+      easybuyShipPhone: document.getElementById("easybuy-ship-phone"),
+      easybuyShipAddr: document.getElementById("easybuy-ship-addr"),
+      btnCopyShipping: document.getElementById("btn-copy-shipping"),
       btnEasybuyMemberJoin: document.getElementById("btn-easybuy-member-join"),
       btnEasybuyDirectMall: document.getElementById("btn-easybuy-direct-mall"),
       btnCloseEasybuy: document.getElementById("btn-close-easybuy"),
@@ -258,7 +281,7 @@ class AtomyMallApp {
       this.dom.btnQuickDisconnect.addEventListener("click", () => this.disconnectMyAtomyId());
     }
 
-    // 비회원 간편구매 실적 적립 모달 버튼
+    // 비회원 간편구매 실적 적립 & 수령주소 변경 모달 버튼
     if (this.dom.btnCloseEasybuy) {
       this.dom.btnCloseEasybuy.addEventListener("click", () => this.closeEasyBuyModal());
     }
@@ -266,6 +289,9 @@ class AtomyMallApp {
       this.dom.easybuyModal.addEventListener("click", (e) => {
         if (e.target === this.dom.easybuyModal) this.closeEasyBuyModal();
       });
+    }
+    if (this.dom.btnCopyShipping) {
+      this.dom.btnCopyShipping.addEventListener("click", () => this.copyShippingInfo(true));
     }
     if (this.dom.btnEasybuyMemberJoin) {
       this.dom.btnEasybuyMemberJoin.addEventListener("click", () => {
@@ -275,11 +301,12 @@ class AtomyMallApp {
       });
     }
     if (this.dom.btnEasybuyDirectMall) {
-      this.dom.btnEasybuyDirectMall.addEventListener("click", () => {
-        const targetUrl = (this.config.myPersonalShopUrl || "").trim() || "https://kr.atomy.com/main";
-        this.closeEasyBuyModal();
-        window.open(targetUrl, "_blank");
-      });
+      this.dom.btnEasybuyDirectMall.addEventListener("click", () => this.proceedEasyBuyCheckout());
+    }
+
+    // 브릿지 모달: 개발자 계보도에 수령자 자동 연결 저장
+    if (this.dom.btnBridgeAttachTree) {
+      this.dom.btnBridgeAttachTree.addEventListener("click", () => this.handleAttachFromBridge());
     }
 
     // 관리자 내 아이디 저장
@@ -481,7 +508,7 @@ class AtomyMallApp {
     }
   }
 
-  // 내 전용 판매 링크(?ref=아이디&name=이름&shop=간편구매URL) 생성 및 복사
+  // 내 전용 판매 링크(?ref=개발자ID&name=이름&shop=간편구매URL&spId=마지막회원ID...) 생성 및 복사
   copyMyShareableLink() {
     const myId = (this.config.myAtomyId || "").trim();
     if (!myId) {
@@ -491,6 +518,7 @@ class AtomyMallApp {
 
     const myName = (this.config.myAtomyName || "").trim();
     const myShop = (this.config.myPersonalShopUrl || "").trim();
+    const balanced = this.findAutoBalancedLastSponsor();
 
     const baseUrl = window.location.origin + window.location.pathname;
     const params = new URLSearchParams();
@@ -501,10 +529,15 @@ class AtomyMallApp {
     if (myShop) {
       params.set("shop", myShop);
     }
+    if (balanced && balanced.sponsorId) {
+      params.set("spId", balanced.sponsorId);
+      params.set("spName", balanced.sponsorName);
+      params.set("spLeg", balanced.legLabel);
+    }
 
     const shareUrl = `${baseUrl}?${params.toString()}`;
     this.copyToClipboard(shareUrl, () => {
-      this.showToast(`내 전용 판매 링크가 복사되었습니다! 미가입자에게 전달하세요.`);
+      this.showToast(`전용 링크 복사 완료! (비회원 구매→내 실적 / 가입→${balanced.sponsorName}님 하위 연결)`);
     });
   }
 
@@ -724,35 +757,22 @@ class AtomyMallApp {
     }
   }
 
-  // 7. 하단 라우팅 상태 미리보기 업데이트
+  // 7. 하단 라우팅 상태 미리보기 업데이트 (계보도 좌·우 검토 후 마지막 회원 표시)
   updateRoutingPreview() {
+    this.syncGenealogyRoot();
     this.renderJoinStepGuide();
 
-    if (this.config.myAtomyId) {
-      if (this.dom.adminStatusLeg) {
-        this.dom.adminStatusLeg.innerText = `현재 우선 배정: 내 회원번호 직결`;
-      }
-      if (this.dom.adminStatusSponsor) {
-        this.dom.adminStatusSponsor.innerText = `[${this.config.myAtomyId}] ${this.config.myAtomyName || '내 계정'} 추천인 연동`;
-      }
-      return;
-    }
-
-    if (!this.config.sponsors || this.config.sponsors.length === 0) {
-      if (this.dom.adminStatusLeg) this.dom.adminStatusLeg.innerText = "등록된 대기열 없음";
-      return;
-    }
-    const idx = this.config.currentQueueIndex % this.config.sponsors.length;
-    const current = this.config.sponsors[idx];
+    const balanced = this.findAutoBalancedLastSponsor();
     if (this.dom.adminStatusLeg) {
-      this.dom.adminStatusLeg.innerText = `현재 1순위: ${current.leg}`;
+      this.dom.adminStatusLeg.innerText = `자동 균형 배정: ${balanced.legLabel} (좌 ${balanced.leftPv.toLocaleString()} vs 우 ${balanced.rightPv.toLocaleString()} PV)`;
     }
     if (this.dom.adminStatusSponsor) {
-      this.dom.adminStatusSponsor.innerText = `[${current.id}] ${current.name} 님 하위`;
+      const devLabel = this.config.myAtomyId ? `개발자(${this.config.myAtomyId}) 계보도` : `대표 계보도`;
+      this.dom.adminStatusSponsor.innerText = `${devLabel} 마지막 회원 [${balanced.sponsorId}] ${balanced.sponsorName} 님 하위 연결`;
     }
   }
 
-  // 8. 비회원 간편구매 / 미가입자 실적 귀속 핸들러
+  // 8. 비회원 바로구매 (로그인한 ID로 실적 적립 + 수령주소 반드시 변경 가능)
   handleEasyBuy(product) {
     this.config.stats.easyBuyClicks = (this.config.stats.easyBuyClicks || 0) + 1;
     this.config.stats.creditedPv = (this.config.stats.creditedPv ?? 54600) + Number(product.pv || 0);
@@ -760,48 +780,75 @@ class AtomyMallApp {
     this.saveConfig();
     this.updatePvCalculator();
 
-    const active = this.getActiveSponsorInfo();
+    const ownerId = (this.config.myAtomyId || "").trim() || this.getActiveSponsorInfo().id;
+    const ownerName = (this.config.myAtomyName || "").trim() || this.getActiveSponsorInfo().name;
+    this.pendingEasyBuyProduct = product;
+    this.copyToClipboard(ownerId);
+
+    if (this.dom.easybuyModalProdName) {
+      this.dom.easybuyModalProdName.innerText = product.name;
+    }
+    if (this.dom.easybuySponsorId) {
+      this.dom.easybuySponsorId.innerText = ownerId;
+    }
+    if (this.dom.easybuySponsorName) {
+      this.dom.easybuySponsorName.innerText = `👤 ${ownerName} 님 (매출 실적 적립)`;
+    }
+    if (this.dom.easybuyPvBadge) {
+      this.dom.easybuyPvBadge.innerText = `+ ${Number(product.pv).toLocaleString()} PV 매출 실적 자동 적립`;
+    }
+
+    // 기존 저장된 수령지 복원
+    const savedShip = this.config.shippingAddress || {};
+    if (this.dom.easybuyShipName) this.dom.easybuyShipName.value = savedShip.name || "";
+    if (this.dom.easybuyShipPhone) this.dom.easybuyShipPhone.value = savedShip.phone || "";
+    if (this.dom.easybuyShipAddr) this.dom.easybuyShipAddr.value = savedShip.addr || "";
+
+    if (this.dom.easybuyModal) {
+      this.dom.easybuyModal.classList.add("active");
+    }
+  }
+
+  // 수령주소 저장 및 복사
+  copyShippingInfo(showAlert = false) {
+    const name = (this.dom.easybuyShipName ? this.dom.easybuyShipName.value : "").trim();
+    const phone = (this.dom.easybuyShipPhone ? this.dom.easybuyShipPhone.value : "").trim();
+    const addr = (this.dom.easybuyShipAddr ? this.dom.easybuyShipAddr.value : "").trim();
+
+    if (!name || !phone || !addr) {
+      if (showAlert) {
+        alert("변경할 수령인 성함, 연락처, 수령 주소를 모두 입력해주세요.");
+      }
+      return null;
+    }
+
+    this.config.shippingAddress = { name, phone, addr };
+    this.saveConfig();
+
+    const shipText = `[애터미 비회원 구매 수령지]\n수령인: ${name}\n연락처: ${phone}\n수령주소: ${addr}`;
+    this.copyToClipboard(shipText, () => {
+      this.showToast("변경된 수령 주소가 복사되었습니다! 결제창 배송지란에 붙여넣으세요.");
+    });
+    return this.config.shippingAddress;
+  }
+
+  // 수령주소 변경 확인 후 애터미 몰 바로구매 이동
+  proceedEasyBuyCheckout() {
+    const ship = this.copyShippingInfo(true);
+    if (!ship) return;
+
+    const prod = this.pendingEasyBuyProduct || {};
     const personalShop = (this.config.myPersonalShopUrl || "").trim();
     const customProductUrl =
-      product.easyBuyUrl &&
-      product.easyBuyUrl !== "https://m.atomy.com" &&
-      product.easyBuyUrl !== "https://kr.atomy.com/main"
-        ? product.easyBuyUrl
+      prod.easyBuyUrl &&
+      prod.easyBuyUrl !== "https://m.atomy.com" &&
+      prod.easyBuyUrl !== "https://kr.atomy.com/main"
+        ? prod.easyBuyUrl
         : "";
+    const targetUrl = personalShop || customProductUrl || "https://kr.atomy.com/main";
 
-    // 1) 공식 개인상품관(PPS) 또는 간편구매 URL이 등록된 경우: 바로 PV 적립 결제창으로 직결
-    if (personalShop || customProductUrl) {
-      const targetUrl = customProductUrl || personalShop;
-      this.copyToClipboard(active.id);
-      this.showToast(`[${active.name} (${active.id}) 님] 실적 적립 전용 간편구매 창으로 이동합니다! (+${Number(product.pv).toLocaleString()} PV)`);
-      window.open(targetUrl, "_blank");
-      return;
-    }
-
-    // 2) 내 회원번호가 연결되어 있으나 간편구매 URL이 미등록된 경우: 실적 적립 안내 브릿지 모달 오픈
-    if (this.config.myAtomyId || active.id) {
-      this.pendingEasyBuyProduct = product;
-      this.copyToClipboard(active.id);
-      if (this.dom.easybuyModalProdName) {
-        this.dom.easybuyModalProdName.innerText = product.name;
-      }
-      if (this.dom.easybuySponsorId) {
-        this.dom.easybuySponsorId.innerText = active.id;
-      }
-      if (this.dom.easybuySponsorName) {
-        this.dom.easybuySponsorName.innerText = `👤 ${active.name} 님`;
-      }
-      if (this.dom.easybuyPvBadge) {
-        this.dom.easybuyPvBadge.innerText = `+ ${Number(product.pv).toLocaleString()} PV 실적 적립 대상`;
-      }
-      if (this.dom.easybuyModal) {
-        this.dom.easybuyModal.classList.add("active");
-      }
-      return;
-    }
-
-    this.showToast(`[${product.name}] 공식 쇼핑몰로 이동합니다.`);
-    window.open("https://kr.atomy.com/main", "_blank");
+    this.closeEasyBuyModal();
+    window.open(targetUrl, "_blank");
   }
 
   closeEasyBuyModal() {
@@ -810,34 +857,27 @@ class AtomyMallApp {
     }
   }
 
-  // 9. 정회원 가입 브릿지 핸들러
+  // 9. 정회원 가입 브릿지 핸들러 (반드시 개발자 ID 계보도의 좌·우 검토 후 마지막 회원이 후원인으로 자동 연결)
   handleMemberBridge(product) {
-    let sponsorId = "";
-    let sponsorName = "";
-    let sponsorInfo = "";
+    this.syncGenealogyRoot();
+    const balanced = this.findAutoBalancedLastSponsor();
 
-    if (this.config.myAtomyId) {
-      sponsorId = this.config.myAtomyId;
-      sponsorName = this.config.myAtomyName || "내 파트너십";
-      sponsorInfo = `(내 파트너십 직하위 - ${sponsorName} 추천인 자동지정)`;
-    } else {
-      if (!this.config.sponsors || this.config.sponsors.length === 0) {
-        alert("배정 가능한 후원인 정보가 없습니다. 상단에서 [내 회원번호]를 입력해주세요.");
-        return;
-      }
-      const currentIdx = this.config.currentQueueIndex % this.config.sponsors.length;
-      const sponsor = this.config.sponsors[currentIdx];
-      sponsor.allocatedCount = (sponsor.allocatedCount || 0) + 1;
-      sponsorId = sponsor.id;
-      sponsorName = sponsor.name;
-      sponsorInfo = `[${sponsor.leg}] - ${sponsor.name} 님 직하위 자동배정`;
+    let sponsorId = balanced.sponsorId;
+    let sponsorName = balanced.sponsorName;
+    let sponsorInfo = `${balanced.legLabel} 마지막 회원 직하위 자동 배정`;
+
+    // 공유 링크로 접속한 수령자이고 로컬 계보도보다 URL 배정 후원인이 지정된 경우 동기화
+    if (this.isVisitorMode && this.urlBalancedSponsor && this.urlBalancedSponsor.id) {
+      sponsorId = this.urlBalancedSponsor.id;
+      sponsorName = this.urlBalancedSponsor.name || sponsorName;
+      sponsorInfo = `${this.urlBalancedSponsor.leg} 마지막 회원 직하위 자동 배정`;
     }
 
     this.config.stats.memberJoinClicks = (this.config.stats.memberJoinClicks || 0) + 1;
     this.saveConfig();
 
     this.copyToClipboard(sponsorId, () => {
-      this.showToast(`후원인 번호(${sponsorId} / ${sponsorName})가 자동 복사되었습니다!`);
+      this.showToast(`계보도 마지막 후원인(${sponsorId} / ${sponsorName})이 자동 복사되었습니다!`);
     });
 
     this.dom.copiedSponsorId.innerText = sponsorId;
@@ -845,9 +885,41 @@ class AtomyMallApp {
       this.dom.copiedSponsorName.innerText = `👤 ${sponsorName} 님`;
     }
     this.dom.copiedSponsorInfo.innerText = sponsorInfo;
-    this.currentModalStepIndex = 2; // 후원인 지정 핵심 시점을 기본으로 강조하거나 0단계부터 확인 가능
+    if (this.dom.bridgeBalanceSummary) {
+      this.dom.bridgeBalanceSummary.innerHTML = `⚖️ 개발자(${balanced.rootId}) 계보도 좌·우 검토 결과:<br>좌측 ${balanced.leftPv.toLocaleString()} PV (${balanced.leftCount}명) vs 우측 ${balanced.rightPv.toLocaleString()} PV (${balanced.rightCount}명) → <span style="color:#34d399;">${balanced.legLabel} 선택</span>`;
+    }
+    if (this.dom.bridgeNewMemberName) this.dom.bridgeNewMemberName.value = "";
+    if (this.dom.bridgeNewMemberId) this.dom.bridgeNewMemberId.value = "";
+
+    this.currentModalStepIndex = 2;
     this.renderModalStepGuide(sponsorId, sponsorName);
     this.dom.bridgeModal.classList.add("active");
+  }
+
+  // 브릿지 모달에서 수령자 정보 입력 시 개발자 계보도 마지막 회원 하위에 자동 배치
+  handleAttachFromBridge() {
+    const newName = (this.dom.bridgeNewMemberName ? this.dom.bridgeNewMemberName.value : "").trim();
+    const rawId = (this.dom.bridgeNewMemberId ? this.dom.bridgeNewMemberId.value : "").trim();
+
+    if (!newName) {
+      alert("계보도에 연결할 신규 가입자 성함을 입력해주세요.");
+      if (this.dom.bridgeNewMemberName) this.dom.bridgeNewMemberName.focus();
+      return;
+    }
+
+    const newId = rawId || `NEW${String(Date.now()).slice(-5)}`;
+    const result = this.attachNewMemberToGenealogy(newName, newId);
+    if (result) {
+      this.showToast(`[${newName}]님이 마지막 회원 [${result.parentName}]님 하위에 자동 연결되었습니다!`);
+      this.updateRoutingPreview();
+      // 다음 대기자를 위해 모달 내 후원인 정보도 갱신
+      const nextBal = this.findAutoBalancedLastSponsor();
+      if (this.dom.bridgeBalanceSummary) {
+        this.dom.bridgeBalanceSummary.innerHTML = `✅ <b>[${newName}]</b> 계보도 배치 완료!<br>다음 가입자 자동 배정: <b>${nextBal.sponsorName} (${nextBal.sponsorId})</b> 님 하위`;
+      }
+      if (this.dom.bridgeNewMemberName) this.dom.bridgeNewMemberName.value = "";
+      if (this.dom.bridgeNewMemberId) this.dom.bridgeNewMemberId.value = "";
+    }
   }
 
   // 현재 활성 후원인 번호 및 성함 반환
@@ -1133,16 +1205,95 @@ class AtomyMallApp {
   }
 
   // ========================================================
-  // 11. 계보도(Genealogy) 트리 로직 & 렌더링
+  // 11. 계보도(Genealogy) 트리 로직, 좌/우 자동 균형 탐색 & 렌더링
   // ========================================================
-  renderGenealogyView() {
-    const tree = this.config.genealogyTree || DEFAULT_CONFIG.genealogyTree;
-    
-    // 루트 노드를 사용자의 내 아이디와 동기화
-    if (this.config.myAtomyId) {
-      tree.id = this.config.myAtomyId;
-      tree.name = this.config.myAtomyName || "대표 계정";
+  syncGenealogyRoot() {
+    if (!this.config.genealogyTree) {
+      this.config.genealogyTree = JSON.parse(JSON.stringify(DEFAULT_CONFIG.genealogyTree));
     }
+    if (this.config.myAtomyId) {
+      this.config.genealogyTree.id = this.config.myAtomyId;
+      this.config.genealogyTree.name = this.config.myAtomyName || "대표 계정";
+    }
+  }
+
+  countSubtreeNodes(node) {
+    if (!node) return 0;
+    return 1 + this.countSubtreeNodes(node.left) + this.countSubtreeNodes(node.right);
+  }
+
+  // 계보도 좌·우 PV 및 인원수를 검토하여 약한 쪽 레그의 마지막(최하단) 회원 자동 선정
+  findAutoBalancedLastSponsor() {
+    this.syncGenealogyRoot();
+    const tree = this.config.genealogyTree;
+
+    const leftPv = this.calculateSubtreePv(tree.left);
+    const rightPv = this.calculateSubtreePv(tree.right);
+    const leftCount = this.countSubtreeNodes(tree.left);
+    const rightCount = this.countSubtreeNodes(tree.right);
+
+    // 좌측/우측 중 PV가 적은 레그 선택 (PV가 같으면 인원수가 적은 레그 선택)
+    let chosenLeg = "left";
+    if (rightPv < leftPv) {
+      chosenLeg = "right";
+    } else if (rightPv === leftPv && rightCount < leftCount) {
+      chosenLeg = "right";
+    }
+
+    // 선택된 레그의 외곽 라인을 따라 마지막 회원(Leaf)까지 이동
+    let lastNode = tree;
+    if (tree[chosenLeg]) {
+      let curr = tree[chosenLeg];
+      while (curr[chosenLeg]) {
+        curr = curr[chosenLeg];
+      }
+      lastNode = curr;
+    }
+
+    return {
+      rootId: tree.id,
+      rootName: tree.name,
+      chosenLeg,
+      legLabel: chosenLeg === "left" ? "좌측 레그 (A라인)" : "우측 레그 (B라인)",
+      leftPv,
+      rightPv,
+      leftCount,
+      rightCount,
+      sponsorNode: lastNode,
+      sponsorId: lastNode.id,
+      sponsorName: lastNode.name
+    };
+  }
+
+  // 신규 가입 회원을 개발자 ID 계보도의 좌·우 균형 마지막 회원 하위에 자동 연결
+  attachNewMemberToGenealogy(newName, newId) {
+    const balanced = this.findAutoBalancedLastSponsor();
+    const targetParent = balanced.sponsorNode;
+    if (!targetParent) return null;
+
+    const newNode = {
+      id: newId,
+      name: newName,
+      level: "신규회원",
+      leg: balanced.chosenLeg === "left" ? "좌측 라인" : "우측 라인",
+      pv: 0,
+      left: null,
+      right: null
+    };
+
+    targetParent[balanced.chosenLeg] = newNode;
+    this.saveConfig();
+    return {
+      parentId: targetParent.id,
+      parentName: targetParent.name,
+      leg: balanced.legLabel,
+      newNode
+    };
+  }
+
+  renderGenealogyView() {
+    this.syncGenealogyRoot();
+    const tree = this.config.genealogyTree;
 
     // 좌/우 PV 총합 계산
     const leftPv = this.calculateSubtreePv(tree.left);
@@ -1255,7 +1406,7 @@ class AtomyMallApp {
     `;
   }
 
-  renderSubNode(node, legTitle) {
+  renderSubNode(node, legTitle, depth = 2) {
     if (!node) {
       return `
         <div class="tree-node-empty" style="padding:6px; font-size:10px;">
@@ -1264,6 +1415,7 @@ class AtomyMallApp {
       `;
     }
 
+    const hasChildren = (node.left || node.right) && depth < 6;
     return `
       <div class="tree-node-card" style="min-width: 75px; padding: 6px 8px;" data-id="${node.id}" data-name="${node.name}">
         <span class="tree-node-role" style="font-size:8px;">${legTitle}</span>
@@ -1271,6 +1423,17 @@ class AtomyMallApp {
         <div class="tree-node-name" style="font-size:11px; margin-top:1px;">${node.name}</div>
         <div class="tree-node-pv" style="font-size:9px;">${(node.pv || 0).toLocaleString()} PV</div>
       </div>
+      ${hasChildren ? `
+        <div class="tree-line-v"></div>
+        <div class="tree-branches">
+          <div class="tree-sub-branch">
+            ${this.renderSubNode(node.left, "좌측", depth + 1)}
+          </div>
+          <div class="tree-sub-branch">
+            ${this.renderSubNode(node.right, "우측", depth + 1)}
+          </div>
+        </div>
+      ` : ''}
     `;
   }
 

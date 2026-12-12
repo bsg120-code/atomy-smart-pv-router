@@ -1549,3 +1549,71 @@ body {
   opacity: 1;
   visibility: visible;
 }
+
+/* 브릿지 모달 좌우 밸런스 요약 & 계보도 자동 연결 폼 */
+#bridge-modal .modal-content {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.bridge-balance-summary {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  font-size: 11px;
+  color: #e2e8f0;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.bridge-auto-join-box {
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.bridge-auto-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #34d399;
+}
+
+.btn-attach-tree {
+  width: 100%;
+  margin-top: 8px;
+  background: linear-gradient(135deg, #059669 0%, #0284c7 100%);
+  color: #ffffff;
+  border: none;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-attach-tree:hover {
+  filter: brightness(1.1);
+}
+
+/* 비회원 바로구매 수령주소 변경 박스 */
+.shipping-change-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.shipping-box-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #38bdf8;
+}
