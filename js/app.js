@@ -727,7 +727,7 @@ class AtomyMallApp {
       return;
     }
 
-    this.dom.productFeed.innerHTML = products.map(item => {
+    this.dom.productFeed.innerHTML = products.map((item, idx) => {
       return `
         <article class="product-card" id="card-${item.id}">
           <div class="product-media">
@@ -757,13 +757,15 @@ class AtomyMallApp {
               </div>
             </div>
 
-            <!-- 2원화 구매 버튼 -->
+            <!-- 구매 버튼 (비회원 바로구매하기는 1개만 유지) -->
             <div class="action-buttons">
-              <!-- 비회원 간편구매 -->
+              ${idx === 0 ? `
+              <!-- 비회원 바로구매 (1개만 유지) -->
               <button class="btn-action btn-easy-buy" data-action="easy-buy" data-id="${item.id}">
                 <span>⚡ 비회원으로 1분 만에 바로 구매</span>
                 <span class="btn-badge-dark">공식 간편결제</span>
               </button>
+              ` : ''}
 
               <!-- 정회원 브릿지 -->
               <button class="btn-action btn-member-bridge" data-action="member-bridge" data-id="${item.id}">
