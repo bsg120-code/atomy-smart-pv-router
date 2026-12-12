@@ -229,13 +229,15 @@ class AtomyMallApp {
     if (this.dom.inputMyAtomyId) {
       this.dom.inputMyAtomyId.addEventListener("input", () => {
         const typedId = this.dom.inputMyAtomyId.value.trim();
+        this.config.myAtomyId = typedId;
         const matchedName = this.findMemberNameById(typedId);
-        if (matchedName && this.dom.inputMyAtomyName) {
+        if (matchedName && this.dom.inputMyAtomyName && !this.dom.inputMyAtomyName.value.trim()) {
           this.dom.inputMyAtomyName.value = matchedName;
-          if (this.dom.myNameDisplayTag) {
-            this.dom.myNameDisplayTag.innerText = `${matchedName} 님`;
-          }
+          this.config.myAtomyName = matchedName;
         }
+        this.saveConfig();
+        this.syncMyIdStatusDisplay();
+        this.updateRoutingPreview();
       });
       this.dom.inputMyAtomyId.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
@@ -508,11 +510,59 @@ class AtomyMallApp {
     }
   }
 
+  // 입력 중 커서 튕김 없이 상태 배지/이름 태그/바로가기 바만 즉시 동기화
+  syncMyIdStatusDisplay() {
+    const myId = (this.config.myAtomyId || "").trim();
+    const myName = (this.config.myAtomyName || "").trim();
+    const displayName = myName && myName !== "내 파트너십" ? myName : "회원";
+
+    if (this.dom.myNameDisplayTag) {
+      this.dom.myNameDisplayTag.innerText = myId && displayName !== "회원"
+        ? `✓ ${displayName} 님`
+        : (displayName !== "회원" ? `${displayName} 님` : "이름 표기");
+    }
+
+    if (myId) {
+      if (this.dom.myIdBadge) {
+        this.dom.myIdBadge.innerText = `${myId} (${displayName}) 연결됨`;
+        this.dom.myIdBadge.className = "my-id-status-badge";
+      }
+      if (this.dom.myIdQuickActions) {
+        this.dom.myIdQuickActions.style.display = "flex";
+      }
+      if (this.dom.statMyIdDisplay) {
+        this.dom.statMyIdDisplay.innerHTML = `${myId}<div style="font-size:12px; color:#f472b6; margin-top:2px;">👤 ${displayName} 님</div>`;
+      }
+    } else {
+      if (this.dom.myIdBadge) {
+        this.dom.myIdBadge.innerText = "미연결";
+        this.dom.myIdBadge.className = "my-id-status-badge empty";
+      }
+      if (this.dom.myIdQuickActions) {
+        this.dom.myIdQuickActions.style.display = "none";
+      }
+      if (this.dom.statMyIdDisplay) {
+        this.dom.statMyIdDisplay.innerText = "미연결";
+      }
+    }
+  }
+
   // 내 전용 판매 링크(?ref=개발자ID&name=이름&shop=간편구매URL&spId=마지막회원ID...) 생성 및 복사
   copyMyShareableLink() {
+    const typedId = this.dom.inputMyAtomyId ? this.dom.inputMyAtomyId.value.trim() : "";
+    const typedName = this.dom.inputMyAtomyName ? this.dom.inputMyAtomyName.value.trim() : "";
+    if (typedId) {
+      this.config.myAtomyId = typedId;
+    }
+    if (typedName) {
+      this.config.myAtomyName = typedName;
+    }
+    this.saveConfig();
+
     const myId = (this.config.myAtomyId || "").trim();
     if (!myId) {
       alert("먼저 상단에 내 애터미 회원번호(아이디)를 입력해주세요.");
+      if (this.dom.inputMyAtomyId) this.dom.inputMyAtomyId.focus();
       return;
     }
 
@@ -774,14 +824,31 @@ class AtomyMallApp {
 
   // 8. 비회원 바로구매 (로그인한 ID로 실적 적립 + 수령주소 반드시 변경 가능)
   handleEasyBuy(product) {
+    // 입력창에 적힌 최신 내 ID / 이름을 즉시 반영
+    const typedId = this.dom.inputMyAtomyId ? this.dom.inputMyAtomyId.value.trim() : "";
+    const typedName = this.dom.inputMyAtomyName ? this.dom.inputMyAtomyName.value.trim() : "";
+    if (typedId) {
+      this.config.myAtomyId = typedId;
+    }
+    if (typedName) {
+      this.config.myAtomyName = typedName;
+    }
+
+    const ownerId = (this.config.myAtomyId || "").trim();
+    if (!ownerId) {
+      alert("먼저 상단에 로그인할 내 애터미 회원번호(아이디)를 입력해주세요.");
+      if (this.dom.inputMyAtomyId) this.dom.inputMyAtomyId.focus();
+      return;
+    }
+
+    const ownerName = (this.config.myAtomyName || "").trim() || "내 파트너십";
+
     this.config.stats.easyBuyClicks = (this.config.stats.easyBuyClicks || 0) + 1;
     this.config.stats.creditedPv = (this.config.stats.creditedPv ?? 54600) + Number(product.pv || 0);
     this.config.stats.creditedPrice = (this.config.stats.creditedPrice ?? 88000) + Number(product.price || 0);
     this.saveConfig();
     this.updatePvCalculator();
 
-    const ownerId = (this.config.myAtomyId || "").trim() || this.getActiveSponsorInfo().id;
-    const ownerName = (this.config.myAtomyName || "").trim() || this.getActiveSponsorInfo().name;
     this.pendingEasyBuyProduct = product;
     this.copyToClipboard(ownerId);
 
